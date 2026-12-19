@@ -39,6 +39,7 @@
   /* Miniature cloth spine colors for sources */
   --cloth-naukri:    #36495c;
   --cloth-instahyre: #285450;
+  --cloth-linkedin:  #1d5a8a;
   --cloth-manual:    #737067;
 
   --radius-sm:    3px;
@@ -85,6 +86,7 @@
 
   --cloth-naukri:    #7c98b3;
   --cloth-instahyre: #63a49e;
+  --cloth-linkedin:  #6aa9dc;
   --cloth-manual:    #99958b;
 
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.56);
@@ -573,6 +575,7 @@ kbd {
 
 .tick-naukri    { background: var(--cloth-naukri); }
 .tick-instahyre { background: var(--cloth-instahyre); }
+.tick-linkedin  { background: var(--cloth-linkedin); }
 .tick-manual    { background: var(--cloth-manual); }
 
 /* Quiet status dot */
@@ -1030,6 +1033,7 @@ kbd {
 
 .plat-naukri::before    { background: var(--cloth-naukri); }
 .plat-instahyre::before { background: var(--cloth-instahyre); }
+.plat-linkedin::before  { background: var(--cloth-linkedin); }
 .plat-manual::before    { background: var(--cloth-manual); }
 
 .job-title {
@@ -1892,6 +1896,58 @@ input:disabled {
 }
 
 /* ---------- TOAST ---------- */
+
+/* Referral & Hiring Team list inside Job Detail modal */
+.jd-team-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.jd-team-head {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-subtle);
+}
+
+.jd-team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  flex-wrap: wrap;
+}
+
+.jd-team-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inline-team-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inline-team-btn:hover {
+  color: var(--accent-hover);
+}
 
 .toast {
   position: fixed;

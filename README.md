@@ -1,6 +1,6 @@
-# AutoAI Job Tracker (Naukri + Instahyre)
+# AutoAI Job Tracker (Naukri + Instahyre + LinkedIn)
 
-**AutoAI Job Tracker** automates job applications on **Naukri.com** and **Instahyre.com**, saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
+**AutoAI Job Tracker** automates job applications on **Naukri.com**, **Instahyre.com**, and **LinkedIn.com** (Easy Apply, integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot)), saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
 
 Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib services (`sqlite3`, `http.server`, `smtplib`). All credentials, resume context, and application history stay locally on your machine.
 
@@ -22,8 +22,16 @@ Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib servi
   - Location, experience range, InstaMatch score (`HIGH` / etc.), skill keywords, and full Job Description (JD)
 - **Safe controls**: Supports `--dry-run` (scrape without applying), `--max N` cap, deduplication against `data/applications.db`, and human-like delays.
 
+### LinkedIn Easy Apply Automation (`linkedin_bot.py`)
+Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified with the same disk DB, Groq LLM, and email digest:
+- **Persistent browser session**: Stores your login session locally in `data/linkedin_session/` (gitignored) so you don't have to repeat 2FA on every run.
+- **Mixed mode (default: 50 total jobs)**: Automatically removes `f_AL=true` from `LINKEDIN_JOB_LINK` so results include both **Easy Apply** and **external company-website** jobs (pass `--easy-only` to restrict to Easy Apply only).
+- **Curates non-Easy-Apply jobs**: Detects external `Apply` links/buttons, captures and unwraps the direct company career portal URL (when available), and saves them to `data/applications.db` under **Apply on Portal** alongside the LinkedIn link, JD, location, and hiring-team recruiter link.
+- **Dynamic AI form filler**: Reuses `app/ai/llm.py` and `data/resume.txt` to answer Easy Apply text, numeric, dropdown, and radio questions, fills `PHONE_NUMBER` and `LINKEDIN_DEFAULT_LOCATION`, and unchecks `Follow company` before submitting.
+- **Hiring-team extraction & optional outreach**: Captures `"Meet the hiring team"` names and exact LinkedIn `/in/` profile URLs into `data/applications.db`. When `AUTO_CONNECT_HIRING_TEAM="true"`, sends personalized connection requests using `CONNECTION_NOTE_TEMPLATE`.
+
 ### Local Web Dashboard (`dashboard.py`)
-- **Unified platform switcher**: Filter everything across **All Platforms**, **Naukri**, or **Instahyre**.
+- **Unified platform switcher**: Filter everything across **All Sources**, **Naukri**, **Instahyre**, or **LinkedIn**.
 - **KPI cards & status tabs**: `All Jobs`, `Calendar Funnel`, `Apply on Portal`, `Applied`, `Failed`, `Ignored`, `Q&A Log`, and `Daily Email Digest`.
 - **Calendar Funnel**: Full 7-column monthly grid showing daily applied, still-to-apply portal, and failed counts with progress bars; click any day to inspect companies, mark portal jobs applied, download **Day CSV**, or send **Email Day Digest**.
 - **Recruiter & JD tools**: Direct **LinkedIn ↗** links in the table/calendar, a **View JD** modal (with skills chips, recruiter card, and **Copy JD**), and an **Add / Edit Job** modal.
@@ -113,6 +121,16 @@ INSTAHYRE_EMAIL="your_instahyre_email@example.com"
 INSTAHYRE_PASSWORD="your_instahyre_password"
 INSTAHYRE_MAX_APPS="50"
 
+# Optional: LinkedIn Easy Apply automation (integrated from Zozo-bot)
+LINKEDIN_EMAIL="your_linkedin_email@example.com"
+LINKEDIN_PASSWORD="your_linkedin_password"
+LINKEDIN_JOB_LINK="https://www.linkedin.com/jobs/search/?keywords=software%20engineer&f_TPR=r86400&f_AL=true&sortBy=DD"
+PHONE_NUMBER="your_phone_number"
+LINKEDIN_DEFAULT_LOCATION=""
+LINKEDIN_MAX_APPS="50"
+AUTO_CONNECT_HIRING_TEAM="false"
+CONNECTION_NOTE_TEMPLATE="Hi {name}, I applied for the {job_title} role at {company}. I would be glad to connect and follow updates from your hiring team."
+
 # Optional: Local dashboard settings
 DASHBOARD_URL="http://127.0.0.1:8787"
 ```
@@ -158,6 +176,19 @@ python instahyre_bot.py --dry-run --max 5
 python instahyre_bot.py --max 25
 ```
 
+### Run LinkedIn Bot (Mixed: Easy Apply + Company-Site)
+
+```bash
+# Dry run: inspect & save mixed jobs, portal links & hiring-team profiles without applying
+python linkedin_bot.py --dry-run --max 10
+
+# Live run (default): 50 total mixed jobs (Easy Apply + curated company-site links)
+python linkedin_bot.py --max 50
+
+# Easy Apply only
+python linkedin_bot.py --easy-only --max 25
+```
+
 ### Send Daily Email Digest Manually
 
 ```bash
@@ -192,6 +223,7 @@ python mcp_server.py --transport streamable-http --port 8788
 naukriAuto.Ai/
 ├── main.py                      # Naukri bot entry point
 ├── instahyre_bot.py             # Instahyre bot entry point (--max, --dry-run)
+├── linkedin_bot.py              # LinkedIn Easy Apply bot entry point (--max, --dry-run)
 ├── dashboard.py                 # Local dashboard server launcher (port 8787)
 ├── send_daily_email.py          # Daily digest email CLI (--dry-run, --date, --to, --no-csv)
 ├── mcp_server.py                # Optional MCP server launcher (stdio / HTTP / SSE)
@@ -212,6 +244,17 @@ naukriAuto.Ai/
 │   │   ├── login.py             # Instahyre login (auto + manual fallback)
 │   │   ├── scraper.py           # Modal + API extraction (recruiter, LinkedIn, skills, JD)
 │   │   └── runner.py            # Multi-opportunity apply & dry-run orchestrator
+│   ├── linkedin/                # LinkedIn Easy Apply service (integrated from Zozo-bot)
+│   │   ├── config.py            # Env config & persistent session path
+│   │   ├── login.py             # Persistent-session login (+ 2FA wait)
+│   │   ├── click_easy_apply.py  # Easy Apply modal trigger
+│   │   ├── click_buttons.py     # Next, Review, Submit, and Dismiss helpers
+│   │   ├── fill_form.py         # Dynamic multi-step AI form filler
+│   │   ├── ai_helper.py         # Reuses Groq LLM & resume for Easy Apply questions
+│   │   ├── connect_hiring_team.py # Hiring-team /in/ scraper & optional auto-connect
+│   │   ├── daily_limit.py       # LinkedIn daily limit detector
+│   │   ├── excluded_job.py      # Title/company exclusion list
+│   │   └── runner.py            # Paginated Easy Apply orchestrator
 │   ├── mcp/                     # MCP server and runner manager
 │   ├── repository/              # Q&A lookup and persistence helpers
 │   └── utils/                   # Human delays, file loader, report writer, email digest

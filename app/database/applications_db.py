@@ -13,7 +13,7 @@ DB_PATH = os.path.join(DATA_DIR, "applications.db")
 REPORTS_DIR = os.path.join(DATA_DIR, "reports")
 
 VALID_STATUSES = {"applied", "external_portal", "walkin", "failed", "ignored"}
-VALID_PLATFORMS = {"naukri", "instahyre", "manual"}
+VALID_PLATFORMS = {"naukri", "instahyre", "linkedin", "manual"}
 
 _EXTRA_COLUMNS = [
     ("platform", "TEXT NOT NULL DEFAULT 'naukri'"),
@@ -25,7 +25,39 @@ _EXTRA_COLUMNS = [
     ("experience", "TEXT DEFAULT ''"),
     ("skills", "TEXT DEFAULT ''"),
     ("match_score", "TEXT DEFAULT ''"),
+    ("hiring_team", "TEXT DEFAULT '[]'"),
 ]
+
+
+def _normalize_hiring_team(raw: Any, fallback_name: str = "", fallback_role: str = "", fallback_url: str = "") -> list[dict[str, str]]:
+    items: list[dict[str, str]] = []
+    if isinstance(raw, str):
+        raw_s = raw.strip()
+        if raw_s.startswith("["):
+            try:
+                raw = json.loads(raw_s)
+            except Exception:
+                raw = []
+        else:
+            raw = []
+    if isinstance(raw, list):
+        seen_urls: set[str] = set()
+        for entry in raw:
+            if not isinstance(entry, dict):
+                continue
+            name = (entry.get("name") or "").strip()
+            role = (entry.get("role") or "").strip()
+            url = (entry.get("profile_url") or entry.get("linkedin_url") or entry.get("url") or "").strip()
+            if not name and not url:
+                continue
+            key = url.lower() or name.lower()
+            if key in seen_urls:
+                continue
+            seen_urls.add(key)
+            items.append({"name": name or "Hiring Contact", "role": role, "profile_url": url})
+    if not items and (fallback_name or fallback_url):
+        items.append({"name": fallback_name or "Hiring Contact", "role": fallback_role, "profile_url": fallback_url})
+    return items
 
 
 def normalize_job_url(url: str | None, platform: str = "naukri") -> str:
@@ -109,7 +141,8 @@ def init_db() -> None:
                 location TEXT DEFAULT '',
                 experience TEXT DEFAULT '',
                 skills TEXT DEFAULT '',
-                match_score TEXT DEFAULT ''
+                match_score TEXT DEFAULT '',
+                hiring_team TEXT DEFAULT '[]'
             );
 
             CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
@@ -178,9 +211,17 @@ def upsert_job(
     ext_url = normalize_job_url(external_url or job.get("external_url"), platform=plat)
     applied_at = now if status == "applied" else ""
 
-    recruiter_name = (job.get("recruiter_name") or "").strip()
-    recruiter_role = (job.get("recruiter_role") or "").strip()
-    recruiter_linkedin = (job.get("recruiter_linkedin") or "").strip()
+    hiring_team_list = _normalize_hiring_team(
+        job.get("hiring_team"),
+        fallback_name=(job.get("recruiter_name") or "").strip(),
+        fallback_role=(job.get("recruiter_role") or "").strip(),
+        fallback_url=(job.get("recruiter_linkedin") or "").strip(),
+    )
+    hiring_team_json = json.dumps(hiring_team_list)
+
+    recruiter_name = (job.get("recruiter_name") or "").strip() or (hiring_team_list[0]["name"] if hiring_team_list else "")
+    recruiter_role = (job.get("recruiter_role") or "").strip() or (hiring_team_list[0]["role"] if hiring_team_list else "")
+    recruiter_linkedin = (job.get("recruiter_linkedin") or "").strip() or (hiring_team_list[0]["profile_url"] if hiring_team_list else "")
     if recruiter_name and not recruiter_linkedin:
         recruiter_linkedin = build_linkedin_search_url(recruiter_name, company)
 
@@ -200,13 +241,17 @@ def upsert_job(
 
             final_applied_at = existing["applied_at"] or (now if final_status == "applied" else "")
             final_reason = "" if (final_status == "applied" and not reason and "dry run" in (existing["reason"] or "").lower()) else (reason if reason else existing["reason"])
+            existing_team = _normalize_hiring_team(existing["hiring_team"] if "hiring_team" in existing.keys() else "[]")
+            merged_team = hiring_team_list if len(hiring_team_list) >= len(existing_team) else existing_team
+            merged_team_json = json.dumps(merged_team)
             conn.execute(
                 """
                 UPDATE jobs
                 SET naukri_job_id = ?, title = ?, company = ?, url = ?, external_url = ?,
                     status = ?, reason = ?, notes = ?, applied_at = ?, updated_at = ?,
                     platform = ?, recruiter_name = ?, recruiter_role = ?, recruiter_linkedin = ?,
-                    job_description = ?, location = ?, experience = ?, skills = ?, match_score = ?
+                    job_description = ?, location = ?, experience = ?, skills = ?, match_score = ?,
+                    hiring_team = ?
                 WHERE id = ?
                 """,
                 (
@@ -229,6 +274,7 @@ def upsert_job(
                     experience or existing["experience"],
                     skills or existing["skills"],
                     match_score or existing["match_score"],
+                    merged_team_json,
                     existing["id"],
                 ),
             )
@@ -240,8 +286,8 @@ def upsert_job(
                     job_key, naukri_job_id, title, company, url, external_url,
                     status, reason, source, notes, applied_at, first_seen_at, updated_at,
                     platform, recruiter_name, recruiter_role, recruiter_linkedin,
-                    job_description, location, experience, skills, match_score
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    job_description, location, experience, skills, match_score, hiring_team
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job_key,
@@ -266,6 +312,7 @@ def upsert_job(
                     experience,
                     skills,
                     match_score,
+                    hiring_team_json,
                 ),
             )
             row = conn.execute("SELECT * FROM jobs WHERE id = ?", (cur.lastrowid,)).fetchone()
@@ -299,6 +346,17 @@ def has_applied_job(job: dict[str, Any], platform: str = "instahyre") -> bool:
             "SELECT status FROM jobs WHERE job_key = ?", (job_key,)
         ).fetchone()
         return bool(row and row["status"] == "applied")
+
+
+def has_tracked_job(job: dict[str, Any], platform: str = "linkedin") -> bool:
+    """Return True if this job is already saved as applied, external_portal, walkin, or ignored."""
+    init_db()
+    job_key = _make_job_key(job, platform=platform)
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT status FROM jobs WHERE job_key = ?", (job_key,)
+        ).fetchone()
+        return bool(row and row["status"] in {"applied", "external_portal", "walkin", "ignored"})
 
 
 def record_qa_entry(question: str, options: str, answer: str, recorded_at: str | None = None) -> None:
@@ -520,8 +578,8 @@ def get_stats(platform: str | None = None) -> dict[str, Any]:
         plat_rows = conn.execute(
             "SELECT platform, status, COUNT(*) as cnt FROM jobs GROUP BY platform, status"
         ).fetchall()
-        platform_totals: dict[str, int] = {"naukri": 0, "instahyre": 0, "manual": 0}
-        platform_applied: dict[str, int] = {"naukri": 0, "instahyre": 0, "manual": 0}
+        platform_totals: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "manual": 0}
+        platform_applied: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "manual": 0}
         for pr in plat_rows:
             p_name = pr["platform"] or "naukri"
             platform_totals[p_name] = platform_totals.get(p_name, 0) + pr["cnt"]
@@ -550,6 +608,8 @@ def get_stats(platform: str | None = None) -> dict[str, Any]:
         "platform_applied": platform_applied,
         "instahyre_total": platform_totals.get("instahyre", 0),
         "instahyre_applied": platform_applied.get("instahyre", 0),
+        "linkedin_total": platform_totals.get("linkedin", 0),
+        "linkedin_applied": platform_applied.get("linkedin", 0),
         "naukri_total": platform_totals.get("naukri", 0),
         "naukri_applied": platform_applied.get("naukri", 0),
         "qa_count": qa_count,
@@ -668,6 +728,7 @@ def jobs_to_csv(jobs: list[dict[str, Any]]) -> str:
         "Recruiter Name",
         "Recruiter Role",
         "Recruiter LinkedIn",
+        "Hiring Team (All Contacts)",
         "External Portal URL",
         "Job URL",
         "Reason",
@@ -677,6 +738,11 @@ def jobs_to_csv(jobs: list[dict[str, Any]]) -> str:
         "Updated At",
     ])
     for job in jobs:
+        team_list = _normalize_hiring_team(job.get("hiring_team"))
+        team_str = "; ".join(
+            f"{m['name']}" + (f" ({m['role']})" if m.get("role") else "") + (f" - {m['profile_url']}" if m.get("profile_url") else "")
+            for m in team_list
+        )
         writer.writerow([
             job.get("platform", "naukri"),
             job.get("company", ""),
@@ -690,6 +756,7 @@ def jobs_to_csv(jobs: list[dict[str, Any]]) -> str:
             job.get("recruiter_name", ""),
             job.get("recruiter_role", ""),
             job.get("recruiter_linkedin", ""),
+            team_str,
             job.get("external_url", ""),
             job.get("url", ""),
             job.get("reason", ""),

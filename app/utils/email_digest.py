@@ -57,7 +57,7 @@ def build_digest_content(
     data = get_daily_digest_data(target_date, platform=platform)
     day = data["date"]
     plat = data.get("platform", "all")
-    plat_label = {"naukri": "Naukri", "instahyre": "Instahyre"}.get(plat, "Naukri + Instahyre")
+    plat_label = {"naukri": "Naukri", "instahyre": "Instahyre", "linkedin": "LinkedIn"}.get(plat, "Naukri + Instahyre + LinkedIn")
     applied = data["applied_today"]
     pending = data["pending_external"]
     failed = data["failed_today"]
@@ -133,9 +133,9 @@ def build_digest_content(
         rows = []
         for job in items:
             p_key = (job.get("platform") or "naukri").lower()
-            p_bg = "#ccfbf1" if p_key == "instahyre" else "#dbeafe"
-            p_fg = "#0f766e" if p_key == "instahyre" else "#1d4ed8"
-            p_text = "Instahyre" if p_key == "instahyre" else ("Manual" if p_key == "manual" else "Naukri")
+            p_bg = "#ccfbf1" if p_key == "instahyre" else ("#e0f2fe" if p_key == "linkedin" else "#dbeafe")
+            p_fg = "#0f766e" if p_key == "instahyre" else ("#0369a1" if p_key == "linkedin" else "#1d4ed8")
+            p_text = {"instahyre": "Instahyre", "linkedin": "LinkedIn", "manual": "Manual"}.get(p_key, "Naukri")
             plat_badge = f'<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;background:{p_bg};color:{p_fg};margin-right:6px;">{p_text}</span>'
 
             title = html.escape(job.get("title") or "Unknown")
@@ -148,7 +148,29 @@ def build_digest_content(
             rec_li = html.escape(job.get("recruiter_linkedin") or "")
 
             rec_html = ""
-            if rec_name:
+            team_raw = job.get("hiring_team") or ""
+            team_items = []
+            if isinstance(team_raw, str) and team_raw.strip().startswith("["):
+                try:
+                    import json as _json
+                    team_items = _json.loads(team_raw)
+                except Exception:
+                    team_items = []
+            elif isinstance(team_raw, list):
+                team_items = team_raw
+
+            if team_items:
+                parts = []
+                for m in team_items[:3]:
+                    m_name = html.escape(str(m.get("name") or "Contact"))
+                    m_url = html.escape(str(m.get("profile_url") or ""))
+                    if m_url:
+                        parts.append(f'<a href="{m_url}" style="color:#0284c7;text-decoration:none;font-weight:600;">{m_name} ↗</a>')
+                    else:
+                        parts.append(f"<strong>{m_name}</strong>")
+                extra_cnt = f" (+{len(team_items) - 3} more)" if len(team_items) > 3 else ""
+                rec_html = f'<div style="color:#475569;font-size:11px;margin-top:3px;">Referral / Team: {", ".join(parts)}{extra_cnt}</div>'
+            elif rec_name:
                 li_part = f' · <a href="{rec_li}" style="color:#0284c7;text-decoration:none;font-weight:600;">LinkedIn ↗</a>' if rec_li else ""
                 role_part = f" ({rec_role})" if rec_role else ""
                 rec_html = f'<div style="color:#475569;font-size:11px;margin-top:3px;">Recruiter: <strong>{rec_name}</strong>{role_part}{li_part}</div>'
@@ -229,7 +251,7 @@ def build_digest_content(
       </table>
 
       <p style="margin:0;font-size:12px;color:#64748b;text-align:center;">
-        Manage all Naukri &amp; Instahyre applications at <a href="{safe_dash}" style="color:#2563eb;text-decoration:none;font-weight:600;">{safe_dash}</a>
+        Manage all Naukri, Instahyre &amp; LinkedIn applications at <a href="{safe_dash}" style="color:#2563eb;text-decoration:none;font-weight:600;">{safe_dash}</a>
       </p>
     </div>
   </div>

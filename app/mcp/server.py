@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse
 
@@ -43,26 +43,18 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 init_db()
 
 
-def _create_mcp(host: str = "127.0.0.1", port: int = 8788, allow_remote_host: bool = False) -> FastMCP:
-    # Allow external tunnel Host headers (e.g. ngrok / cloudflared) when running HTTP for ChatGPT.
-    sec = (
-        TransportSecuritySettings(enable_dns_rebinding_protection=False)
-        if allow_remote_host
-        else None
-    )
-    kwargs: dict[str, Any] = {
-        "name": "AutoAI Job Tracker",
-        "instructions": (
+def _create_mcp() -> MCPServer:
+    return MCPServer(
+        name="AutoAI Job Tracker",
+        title="AutoAI Job Tracker",
+        description="Control Naukri & Instahyre apply bots, inspect applications, manage portal follow-ups, export CSVs, and send email digests.",
+        instructions=(
             "Control and inspect the local AutoAI Job Tracker for Naukri and Instahyre. "
             "Bot apply tools run in the background — always monitor with get_bot_status. "
             "Prefer dry_run=True first before live applying or sending emails unless the user explicitly confirms live action."
         ),
-        "host": host,
-        "port": port,
-    }
-    if sec is not None:
-        kwargs["transport_security"] = sec
-    return FastMCP(**kwargs)
+        version="1.0.0",
+    )
 
 
 mcp = _create_mcp()
@@ -95,7 +87,7 @@ def _compact_job(job: dict[str, Any], include_jd: bool = False) -> dict[str, Any
     return out
 
 
-def _register_all(server: FastMCP) -> None:
+def _register_all(server: MCPServer) -> None:
     # ------------------------------------------------------------------
     # 1. INTEGRATIONS & BOT CONTROL (APPLY / DRY RUN / MONITOR / STOP)
     # ------------------------------------------------------------------
@@ -508,13 +500,15 @@ class _BearerAuthMiddleware:
 def build_http_app(transport: str = "streamable-http", host: str = "127.0.0.1", port: int = 8788):
     load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     token = os.getenv("MCP_AUTH_TOKEN", "").strip()
-    server = _create_mcp(host=host, port=port, allow_remote_host=True)
+    server = _create_mcp()
     _register_all(server)
 
+    # Allow external tunnel Host headers (e.g. ngrok / cloudflared) for ChatGPT remote connectors.
+    sec = TransportSecuritySettings(enable_dns_rebinding_protection=False)
     if transport == "sse":
-        starlette_app = server.sse_app()
+        starlette_app = server.sse_app(host=host, transport_security=sec)
     else:
-        starlette_app = server.streamable_http_app()
+        starlette_app = server.streamable_http_app(host=host, transport_security=sec)
 
     return _BearerAuthMiddleware(starlette_app, token=token), bool(token)
 

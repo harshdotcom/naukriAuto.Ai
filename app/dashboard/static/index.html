@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=6" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
   <header class="app-header">
@@ -110,6 +110,7 @@
         <button class="plat-btn active" data-platform="all">All Sources<sup class="plat-count" id="platCountAll">0</sup></button>
         <button class="plat-btn" data-platform="naukri"><i class="spine-tick tick-naukri"></i>Naukri<sup class="plat-count" id="platCountNaukri">0</sup></button>
         <button class="plat-btn" data-platform="instahyre"><i class="spine-tick tick-instahyre"></i>Instahyre<sup class="plat-count" id="platCountInstahyre">0</sup></button>
+        <button class="plat-btn" data-platform="linkedin"><i class="spine-tick tick-linkedin"></i>LinkedIn<sup class="plat-count" id="platCountLinkedin">0</sup></button>
       </div>
     </div>
 
@@ -344,7 +345,7 @@
     <footer class="app-footer">
       <div>AutoAI Tracker · Stored locally in <code>data/applications.db</code></div>
       <div class="footer-links">
-        <span>Run: <code>python main.py</code> · <code>python instahyre_bot.py</code></span>
+        <span>Run: <code>python main.py</code> · <code>python instahyre_bot.py</code> · <code>python linkedin_bot.py</code></span>
       </div>
     </footer>
   </div>
@@ -363,6 +364,7 @@
             <label for="jobPlatform">Source</label>
             <select id="jobPlatform">
               <option value="instahyre">Instahyre</option>
+              <option value="linkedin">LinkedIn</option>
               <option value="naukri">Naukri</option>
               <option value="manual">Manual</option>
             </select>
@@ -423,7 +425,7 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="jobNaukriUrl">Listing URL (Naukri / Instahyre)</label>
+            <label for="jobNaukriUrl">Listing URL (Naukri / Instahyre / LinkedIn)</label>
             <input type="url" id="jobNaukriUrl" placeholder="https://..." />
           </div>
           <div class="form-group">
@@ -480,6 +482,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

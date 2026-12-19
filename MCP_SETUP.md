@@ -10,7 +10,7 @@ Entry point: `mcp_server.py` (supports `stdio`, `streamable-http`, and `sse`).
 
 ```bash
 cd /Users/harshdotcom/Downloads/Projects/01_Naukari_Bot/naukriAuto.Ai
-uv pip install --python .venv/bin/python "mcp>=1.12.0"
+uv pip install --python .venv/bin/python "mcp>=2.0.0"
 ```
 
 ---

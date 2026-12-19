@@ -23,6 +23,7 @@ from app.database.applications_db import (
     upsert_job,
 )
 from app.instahyre.login import is_instahyre_configured
+from app.linkedin.config import is_linkedin_configured
 from app.utils.email_digest import (
     build_digest_content,
     get_public_email_config,
@@ -81,6 +82,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({
                 "naukri_configured": bool(os.getenv("NAUKRI_EMAIL") and os.getenv("NAUKRI_PASSWORD")),
                 "instahyre_configured": is_instahyre_configured(),
+                "linkedin_configured": is_linkedin_configured(),
                 "email_configured": get_public_email_config().get("configured", False),
             })
             return
