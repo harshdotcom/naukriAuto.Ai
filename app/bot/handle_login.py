@@ -4,11 +4,13 @@ from app.config.config import EMAIL, PASSWORD
 
 async def handleLogin(page: Page):
     print("🤖 Naukri AutoAI: Initiating Human Sequence...")
-    await page.goto("https://www.naukri.com", wait_until="networkidle")
+    await page.goto("https://www.naukri.com", wait_until="domcontentloaded", timeout=60000)
     await human_delay(2, 4)
 
     # login
-    await page.click("text=Login")
+    login_btn = page.locator("text=Login").first
+    await login_btn.wait_for(state="visible", timeout=15000)
+    await login_btn.click()
     await human_delay(1, 2)
 
     

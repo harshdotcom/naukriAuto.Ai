@@ -14,4 +14,4 @@ def init_llm():
         return local_llm
     except Exception as e:
         print(f"⚠️ AI Initialization Error: {str(e)}")
-        local_llm = None
+        return None

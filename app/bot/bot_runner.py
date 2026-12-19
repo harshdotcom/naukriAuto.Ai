@@ -24,6 +24,23 @@ async def run_bot(llm:ChatGroq, resume:str, system_prompt:str, human_prompt:str)
 
         page = await context.new_page()
 
+        # Passively capture Naukri's recom-jobs metadata so company-site & walk-in jobs
+        # (which have no quick-apply checkbox) are still saved to the dashboard & email digest.
+        job_meta_by_id: dict[str, dict] = {}
+
+        async def _capture_job_meta(response):
+            if "recom-jobs" in response.url and response.status == 200:
+                try:
+                    data = await response.json()
+                    for item in data.get("jobDetails") or []:
+                        jid = str(item.get("jobId") or "").strip()
+                        if jid:
+                            job_meta_by_id[jid] = item
+                except Exception:
+                    pass
+
+        page.on("response", _capture_job_meta)
+
         try:
             await handleLogin(page)
             total_jobs_applied = 0
@@ -34,43 +51,50 @@ async def run_bot(llm:ChatGroq, resume:str, system_prompt:str, human_prompt:str)
                 await openJobPage(page)
 
                 tabs_to_check = [
-                    'div.tab-list-item:has-text("Applies")',
-                    'div.tab-list-item:has-text("Top Candidate")',
-                    'div.tab-list-item:has-text("Profile")',
-                    'div.tab-list-item:has-text("Preferences")',
-                    'div.tab-list-item:has-text("You might like")'
+                    'button.tab-list-item:has-text("Applies")',
+                    'button.tab-list-item:has-text("Handpicked for you")',
+                    'button.tab-list-item:has-text("Profile")',
+                    'button.tab-list-item:has-text("Preferences")',
+                    'button.tab-list-item:has-text("You might like")'
                 ]
-                
+
+                applied_in_round = False
                 for tab_locator in tabs_to_check:
                     if tab_locator:
                         print(f"🤖 Naukri AutoAI: Checking tab {tab_locator}...")
                         try:
-                            tab = page.locator(tab_locator)
+                            tab = page.locator(tab_locator).first
                             if await tab.is_visible():
                                 await tab.click()
-                                await human_delay(2, 4)
+                                await human_delay(1.5, 2.5)
+                                try:
+                                    await page.wait_for_selector('article.jobTuple', timeout=10000)
+                                except Exception:
+                                    pass
                             else:
-                                print("🤖 Naukri AutoAI: 'You might like' tab not visible.")
+                                print(f"🤖 Naukri AutoAI: Tab not visible: {tab_locator}")
                                 continue
                         except Exception as e:
                             print(f"🤖 Naukri AutoAI: Could not click tab: {e}")
                             continue
 
                     # BATCH SELECTION
-                    selected_jobs = await selectJobInBulk(page)
+                    selected_jobs = await selectJobInBulk(page, job_meta_by_id=job_meta_by_id)
                     count_jobs_selected = len(selected_jobs)
 
                     if count_jobs_selected > 0:
-                        await applyInBulk(page, llm, resume, system_prompt, human_prompt, selected_jobs)
-                        total_jobs_applied += count_jobs_selected
-
+                        applied = await applyInBulk(page, llm, resume, system_prompt, human_prompt, selected_jobs)
+                        if applied:
+                            total_jobs_applied += count_jobs_selected
+                        applied_in_round = True
                         break
                     else:
-                        print(f"🤖 Naukri AutoAI: No unapplied jobs found on current tab.")
-                
-                    if count_jobs_selected == 0:
-                        print("🤖 Naukri AutoAI: No unapplied jobs found on this tab. Checking another tab...")
+                        print(f"🤖 Naukri AutoAI: No unapplied jobs found on this tab. Checking another tab...")
                         await human_delay(1, 2)
+
+                if not applied_in_round:
+                    print("🤖 Naukri AutoAI: No eligible unapplied jobs left on any tab. Stopping bot.")
+                    break
 
                 if total_jobs_applied >= threshold:
                     print(f"🤖 Naukri AutoAI: Applied to {total_jobs_applied} jobs. Threshold of {threshold} reached. Stopping bot.")

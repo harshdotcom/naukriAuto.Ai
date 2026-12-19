@@ -1,5 +1,6 @@
 import asyncio
 import random
+import sys
 from playwright.async_api import Page, Locator
 
 from app.utils.human import human_delay, human_typing, human_mouse_move
@@ -41,7 +42,6 @@ async def handle_questionnaire(page: Page, llm: ChatGroq, resume:str, system_pro
 
             if not is_text:
                 available_options = await getAvailableOptions(chat_container)
-                if available_options: print(f"🔘 Options detected: {available_options}")
 
             print("🧠 Naukri AutoAI: Thinking...")
             answer = findAnswerFromPreviousResponse(question, available_options)
@@ -68,7 +68,8 @@ async def handle_questionnaire(page: Page, llm: ChatGroq, resume:str, system_pro
 
 async def handleTextResponse(input_box: Locator, answer: str, page: Page):
     await input_box.click()
-    await page.keyboard.press('Control+A')
+    select_all = 'Meta+A' if sys.platform == 'darwin' else 'Control+A'
+    await page.keyboard.press(select_all)
     await page.keyboard.press('Backspace')
     await human_typing(page.keyboard, answer)
     await human_delay(1, 2)

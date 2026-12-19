@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f3f2ee" />
+  <meta name="color-scheme" content="light dark" />
+  <title>AutoAI Tracker — Job Search Ledger</title>
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,401&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("autoai-theme");
+        document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="#top" class="brand" id="brandLink">AutoAI Tracker</a>
+      <div class="header-nav">
+        <button class="header-link" id="importReportsBtn" title="Import latest JSON reports from disk">Sync</button>
+        <button class="header-link" id="exportCsvTopBtn" title="Download current view as CSV">Export CSV</button>
+        <button class="header-link header-link-accent" id="sendTodayTopBtn" title="Email today's summary and CSV">Send Digest</button>
+        <button class="btn btn-primary btn-header" id="openAddJobBtn">+ Add Job</button>
+        <button class="theme-btn" id="themeToggleBtn" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="page" id="top">
+    <!-- OVERVIEW & SUMMARY LEDGER -->
+    <section class="overview" aria-label="Application overview">
+      <div class="overview-intro">
+        <h1 class="overview-title">Job search <em>ledger</em></h1>
+        <p class="overview-sub" id="overviewSummary">Loading your application summary…</p>
+
+        <div class="overview-meter-wrap" aria-label="Application completion progress">
+          <div class="overview-meter">
+            <span id="overviewProgressBar" style="width: 0%"></span>
+          </div>
+          <span class="overview-meter-label" id="overviewProgressLabel">0% applied</span>
+        </div>
+
+        <div class="overview-meta">
+          <span class="status-dots" id="integrationDots"></span>
+          <span class="meta-sep" id="lastDigestSep" aria-hidden="true">·</span>
+          <span class="meta-digest" id="lastDigestMeta"></span>
+        </div>
+      </div>
+
+      <dl class="ledger" aria-label="Application counts">
+        <div class="ledger-row stat-card" role="button" tabindex="0" data-view="jobs" data-filter="applied">
+          <dt>
+            <span class="ledger-label">Applied</span>
+            <span class="ledger-note" id="statAppliedToday">0 today</span>
+          </dt>
+          <dd class="ledger-val is-applied" id="statApplied">0</dd>
+        </div>
+        <div class="ledger-row stat-card" role="button" tabindex="0" data-view="jobs" data-filter="pending_portal">
+          <dt>
+            <span class="ledger-label">Needs Portal Action</span>
+            <span class="ledger-note" id="statPortalBreakdown">0 external · 0 walk-in</span>
+          </dt>
+          <dd class="ledger-val is-pending" id="statPendingPortal">0</dd>
+        </div>
+        <div class="ledger-row stat-card" role="button" tabindex="0" data-view="jobs" data-filter="failed">
+          <dt>
+            <span class="ledger-label">Failed</span>
+            <span class="ledger-note">Retry or apply manually</span>
+          </dt>
+          <dd class="ledger-val is-zero" id="statFailed">0</dd>
+        </div>
+        <div class="ledger-row stat-card" role="button" tabindex="0" data-view="qa">
+          <dt>
+            <span class="ledger-label">Q&amp;A Logged</span>
+            <span class="ledger-note" id="statEmailCount">0 digests sent</span>
+          </dt>
+          <dd class="ledger-val" id="statQa">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- PRIMARY VIEW TABS (SEPARATED FROM STATUS FILTERS) -->
+    <div class="views-bar">
+      <nav class="view-tabs" aria-label="Primary views">
+        <button class="view-tab active" data-view="jobs">Applications<sup class="count" id="viewTabJobsCount">0</sup></button>
+        <button class="view-tab" data-view="calendar">Calendar</button>
+        <button class="view-tab" data-view="qa">Q&amp;A Log<sup class="count" id="viewTabQaCount">0</sup></button>
+        <button class="view-tab" data-view="email">Email Digest</button>
+      </nav>
+
+      <div class="platform-switcher" role="tablist" aria-label="Filter by platform">
+        <button class="plat-btn active" data-platform="all">All Sources<sup class="plat-count" id="platCountAll">0</sup></button>
+        <button class="plat-btn" data-platform="naukri"><i class="spine-tick tick-naukri"></i>Naukri<sup class="plat-count" id="platCountNaukri">0</sup></button>
+        <button class="plat-btn" data-platform="instahyre"><i class="spine-tick tick-instahyre"></i>Instahyre<sup class="plat-count" id="platCountInstahyre">0</sup></button>
+      </div>
+    </div>
+
+    <main>
+      <!-- APPLICATIONS VIEW -->
+      <section id="jobsView" class="view-section">
+        <div class="filter-strip">
+          <div class="status-filters" role="tablist" aria-label="Filter by status">
+            <button class="status-chip active" data-filter="all">All<sup class="count" id="badgeAll">0</sup></button>
+            <button class="status-chip" data-filter="pending_portal">Needs Portal<sup class="count" id="badgePortal">0</sup></button>
+            <button class="status-chip" data-filter="applied">Applied<sup class="count" id="badgeApplied">0</sup></button>
+            <button class="status-chip" data-filter="failed">Failed<sup class="count" id="badgeFailed">0</sup></button>
+            <button class="status-chip" data-filter="ignored">Ignored<sup class="count" id="badgeIgnored">0</sup></button>
+          </div>
+          <span class="results-count" id="resultsCountLabel"></span>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box" id="searchBox">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search company, role, location, or recruiter…" />
+            <kbd class="search-kbd">/</kbd>
+            <button type="button" class="search-clear" id="searchClearBtn" aria-label="Clear search">×</button>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-text-sm" id="todaySummaryBtn">Today</button>
+            <input type="date" id="dateFilter" class="date-inline" title="Filter by date" />
+            <button class="btn btn-text-sm muted-action hidden" id="clearFiltersBtn">Reset filters</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table jobs-table">
+            <thead>
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th class="align-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="jobsTableBody">
+              <tr><td colspan="4" class="empty">Loading applications…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CALENDAR FUNNEL VIEW -->
+      <section id="calendarView" class="view-section hidden">
+        <div class="cal-header">
+          <div>
+            <div class="cal-nav">
+              <button class="btn btn-ghost btn-sm" id="calPrevBtn" aria-label="Previous month">‹ Prev</button>
+              <h2 id="calMonthLabel">Month Year</h2>
+              <button class="btn btn-ghost btn-sm" id="calNextBtn" aria-label="Next month">Next ›</button>
+              <button class="btn btn-text-sm" id="calTodayBtn">Today</button>
+            </div>
+            <p class="muted cal-sub">Click any day to review submitted applications and remaining portal links.</p>
+          </div>
+          <div class="cal-legend">
+            <span><i class="dot dot-green"></i> Applied</span>
+            <span><i class="dot dot-amber"></i> Needs Portal</span>
+            <span><i class="dot dot-red"></i> Failed</span>
+          </div>
+        </div>
+
+        <div class="cal-month-summary">
+          <div class="ms-item">
+            <span class="ms-label">Applied</span>
+            <span class="ms-val is-applied" id="calSumApplied">0</span>
+          </div>
+          <div class="ms-item">
+            <span class="ms-label">Needs Portal</span>
+            <span class="ms-val is-pending" id="calSumPending">0</span>
+          </div>
+          <div class="ms-item">
+            <span class="ms-label">Failed</span>
+            <span class="ms-val is-zero" id="calSumFailed">0</span>
+          </div>
+          <div class="ms-item">
+            <span class="ms-label">Active Days</span>
+            <span class="ms-val" id="calSumActiveDays">0</span>
+          </div>
+          <div class="ms-item">
+            <span class="ms-label">Avg / Active Day</span>
+            <span class="ms-val" id="calSumAvg">0</span>
+          </div>
+        </div>
+
+        <div class="cal-weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+
+        <div class="day-detail" id="dayDetailPanel">
+          <div class="day-detail-header">
+            <div>
+              <h3 id="dayDetailTitle">Select a day</h3>
+              <p class="muted" id="dayDetailMeta">Select any day on the calendar to inspect your funnel.</p>
+            </div>
+            <div class="btn-row">
+              <div class="completion-pill">
+                <span id="dayCompletionText">0% done</span>
+                <div class="progress-track"><div class="progress-fill" id="dayCompletionBar" style="width:0%"></div></div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="dayDownloadCsvBtn">Day CSV</button>
+              <button class="btn btn-primary btn-sm" id="daySendDigestBtn">Email Day Digest</button>
+            </div>
+          </div>
+
+          <div class="day-columns">
+            <div class="day-col">
+              <div class="day-col-head">
+                <i class="dot dot-amber"></i>
+                <h4>Needs Portal Action</h4>
+                <span class="count-inline" id="dayPendingCount">0</span>
+              </div>
+              <ul id="dayPendingList" class="day-job-list">
+                <li class="muted empty-line">No pending portal jobs on this day.</li>
+              </ul>
+            </div>
+            <div class="day-col">
+              <div class="day-col-head">
+                <i class="dot dot-green"></i>
+                <h4>Applied Companies</h4>
+                <span class="count-inline" id="dayAppliedCount">0</span>
+              </div>
+              <ul id="dayAppliedList" class="day-job-list">
+                <li class="muted empty-line">No applications recorded on this day.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="dayFailedWrap" class="day-failed-wrap hidden">
+            <div class="day-col-head">
+              <i class="dot dot-red"></i>
+              <h4>Failed Attempts</h4>
+              <span class="count-inline" id="dayFailedCount">0</span>
+            </div>
+            <ul id="dayFailedList" class="day-job-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- QA VIEW -->
+      <section id="qaView" class="view-section hidden">
+        <div class="section-head-row">
+          <div class="section-intro-tight">
+            <h2>Recruiter Q&amp;A Log</h2>
+            <p class="muted">Every answer saved automatically when applying to questionnaires.</p>
+          </div>
+          <div class="search-box qa-search-box" id="qaSearchBox">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input type="search" id="qaSearchInput" placeholder="Filter questions or answers…" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Options</th>
+                <th>Answer</th>
+                <th class="align-right">Recorded</th>
+              </tr>
+            </thead>
+            <tbody id="qaTableBody">
+              <tr><td colspan="4" class="empty">No questions recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- EMAIL VIEW -->
+      <section id="emailView" class="view-section hidden">
+        <div class="email-layout">
+          <div class="email-controls">
+            <div class="section-intro-tight">
+              <h2>Daily Email Digest</h2>
+              <p class="muted">Share a clean summary of applied roles, pending portal links, and a full CSV attachment.</p>
+            </div>
+
+            <div id="smtpStatusBox" class="callout"></div>
+
+            <div class="form-group">
+              <label for="emailDateInput">Digest Date</label>
+              <input type="date" id="emailDateInput" />
+            </div>
+            <div class="form-group">
+              <label for="emailToInput">Recipient Email (optional)</label>
+              <input type="email" id="emailToInput" placeholder="Defaults to configured recipient" />
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="includeCsvCheckbox" checked />
+              <span>Attach CSV spreadsheet (includes links, recruiter &amp; JD)</span>
+            </label>
+
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" id="sendEmailBtn">Send Email Now</button>
+              <button class="btn btn-secondary btn-sm" id="refreshPreviewBtn">Refresh Preview</button>
+              <button class="btn btn-secondary btn-sm" id="downloadDigestCsvBtn">Download CSV</button>
+              <button class="btn btn-ghost btn-sm" id="dryRunEmailBtn">Dry Run</button>
+            </div>
+
+            <div class="subpanel">
+              <h3>Recent Send History</h3>
+              <ul id="emailLogsList" class="logs-list">
+                <li class="muted empty-line">No digests sent yet.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="email-preview-wrap">
+            <div class="preview-header">
+              <span class="preview-kicker">Subject</span>
+              <span class="preview-subject" id="previewSubject">Loading…</span>
+            </div>
+            <iframe id="emailPreviewFrame" title="Email Digest Preview" sandbox=""></iframe>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div>AutoAI Tracker · Stored locally in <code>data/applications.db</code></div>
+      <div class="footer-links">
+        <span>Run: <code>python main.py</code> · <code>python instahyre_bot.py</code></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ADD / EDIT JOB MODAL -->
+  <div class="modal-backdrop hidden" id="jobModal">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Job</h3>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close">×</button>
+      </div>
+      <form id="jobForm">
+        <input type="hidden" id="editJobId" />
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="jobPlatform">Source</label>
+            <select id="jobPlatform">
+              <option value="instahyre">Instahyre</option>
+              <option value="naukri">Naukri</option>
+              <option value="manual">Manual</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="jobStatus">Status</label>
+            <select id="jobStatus">
+              <option value="external_portal">Needs Portal</option>
+              <option value="applied">Applied</option>
+              <option value="walkin">Walk-in</option>
+              <option value="failed">Failed</option>
+              <option value="ignored">Ignored</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="jobMatchScore">Match Score</label>
+            <input type="text" id="jobMatchScore" placeholder="e.g. HIGH" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jobCompany">Company *</label>
+            <input type="text" id="jobCompany" required placeholder="e.g. Zepto" />
+          </div>
+          <div class="form-group">
+            <label for="jobTitle">Job Title *</label>
+            <input type="text" id="jobTitle" required placeholder="e.g. AI Engineer" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jobLocation">Location</label>
+            <input type="text" id="jobLocation" placeholder="e.g. Bengaluru" />
+          </div>
+          <div class="form-group">
+            <label for="jobExperience">Experience</label>
+            <input type="text" id="jobExperience" placeholder="e.g. 3–5 Years" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jobRecruiterName">Recruiter Name</label>
+            <input type="text" id="jobRecruiterName" placeholder="Optional" />
+          </div>
+          <div class="form-group">
+            <label for="jobRecruiterRole">Recruiter Role</label>
+            <input type="text" id="jobRecruiterRole" placeholder="Optional" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="jobRecruiterLinkedin">Recruiter LinkedIn URL</label>
+          <input type="url" id="jobRecruiterLinkedin" placeholder="https://www.linkedin.com/in/..." />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="jobNaukriUrl">Listing URL (Naukri / Instahyre)</label>
+            <input type="url" id="jobNaukriUrl" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label for="jobExternalUrl">Company Portal URL</label>
+            <input type="url" id="jobExternalUrl" placeholder="https://careers.company.com/..." />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="jobSkills">Skills (comma-separated)</label>
+          <input type="text" id="jobSkills" placeholder="Python, LLMs, AWS, Docker" />
+        </div>
+
+        <div class="form-group">
+          <label for="jobDescription">Job Description</label>
+          <textarea id="jobDescription" rows="4" placeholder="Paste full job description…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="jobNotes">Personal Notes</label>
+          <textarea id="jobNotes" rows="2" placeholder="Referral info, follow-up reminder…"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveJobBtn">Save Job</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JOB DESCRIPTION VIEWER MODAL -->
+  <div class="modal-backdrop hidden" id="jdModal">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="jdModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="jdModalTitle">Job Description</h3>
+          <p class="muted" id="jdModalSubtitle"></p>
+        </div>
+        <button class="icon-btn" id="closeJdModalBtn" aria-label="Close">×</button>
+      </div>
+      <div class="jd-body">
+        <div id="jdRecruiterCard" class="jd-recruiter hidden"></div>
+        <div id="jdMetaRow" class="jd-meta-row"></div>
+        <div id="jdSkillsRow" class="jd-skills"></div>
+        <pre id="jdTextContent" class="jd-text"></pre>
+      </div>
+      <div class="modal-footer modal-footer-pad">
+        <button type="button" class="btn btn-secondary" id="copyJdBtn">Copy JD</button>
+        <a id="jdOpenJobLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">Open Listing ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>

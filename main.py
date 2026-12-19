@@ -41,8 +41,8 @@ async def main():
         print("❌ Naukri AutoAI: AI Initialization Failed.")
         return
     
-    if resume == None:
-        print("❌ Naukri AutoAI: Resume Not Found.")
+    if not resume:
+        print("❌ Naukri AutoAI: Resume Not Found (add data/resume.txt).")
         return
     
     if system_prompt == None or human_prompt == None:
