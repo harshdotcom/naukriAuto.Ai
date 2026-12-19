@@ -4,12 +4,19 @@ from typing import Any
 from playwright.async_api import async_playwright
 
 from app.core import settings
+from app.core.browser import open_browser
 from app.core.human import human_delay
 
 from app.database.applications_db import has_applied_job, init_db, record_failed_job, upsert_job
 from app.platforms.instahyre.login import OPPORTUNITIES_URL, handle_instahyre_login
 from app.platforms.instahyre.scraper import extract_api_metadata, find_opportunity_modal, scrape_modal_job
 from app.services.email_digest import send_auto_digest_if_enabled
+
+# Only used in Chromium mode; real Chrome reports its own user agent.
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
 
 
 async def _close_modal_if_open(page) -> None:
@@ -116,16 +123,13 @@ async def run_instahyre_bot(max_applications: int | None = None, dry_run: bool =
     failed_count = 0
     api_meta_map: dict[str, dict[str, Any]] = {}
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=False,
-            slow_mo=random.randint(35, 65),
-        )
-        context = await browser.new_context(
-            viewport={"width": 1366, "height": 840},
-            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        )
-        page = await context.new_page()
+    async with async_playwright() as p, open_browser(
+        p,
+        "instahyre",
+        viewport={"width": 1366, "height": 840},
+        slow_mo=random.randint(35, 65),
+        chromium_user_agent=USER_AGENT,
+    ) as page:
 
         async def _capture_api(resp):
             url = resp.url.lower()
@@ -270,5 +274,3 @@ async def run_instahyre_bot(max_applications: int | None = None, dry_run: bool =
         except Exception as e:
             print(f"❌ Instahyre AutoAI Error: {e}")
             return {"ok": False, "error": str(e), "applied": applied_count, "failed": failed_count}
-        finally:
-            await browser.close()

@@ -62,7 +62,7 @@ Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified 
 ## Prerequisites
 
 - Python 3.8 or later (tested on Python 3.11)
-- Chromium installed via Playwright
+- Google Chrome (default), or Chromium installed via `playwright install chromium`
 - A Naukri.com account and Groq API key (for `main.py`)
 - An Instahyre.com account (for `instahyre_bot.py`)
 - A Gmail App Password (optional, for daily email digests)
@@ -101,7 +101,11 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
-### 3. Start the dashboard and finish setup in the browser
+### 3. Install Google Chrome
+
+The bots drive your **real Google Chrome** by default (Settings → Browser). Install it from [google.com/chrome](https://www.google.com/chrome/). Each site gets its own AutoAI Chrome profile under `data/browser_profiles/chrome/`, separate from your everyday Chrome, so you only sign in (and pass any 2FA) once. To use Playwright's bundled Chromium instead, choose **Bundled Chromium** in Settings → Browser.
+
+### 4. Start the dashboard and finish setup in the browser
 
 ```bash
 python dashboard.py
@@ -124,7 +128,7 @@ Settings are saved to `.env` (created from scratch if missing; [.env.example](.e
 
 1. Open **Control Center**.
 2. Pick a bot, optionally set **Max applications**, and keep **Dry run** ticked for the first Instahyre/LinkedIn run to review what it finds.
-3. Click **Start** — a Chromium window opens (the sites block headless browsers) and the log streams live. Click **Stop** at any time.
+3. Click **Start** — a Google Chrome window opens (the sites block headless browsers) and the log streams live. Click **Stop** at any time.
 4. Review results under **Applications**, **Calendar** and **Q&A Log**; send or preview the summary under **Email Digest**.
 
 | Setting | Default | What it controls |
@@ -133,6 +137,7 @@ Settings are saved to `.env` (created from scratch if missing; [.env.example](.e
 | `NAUKRI_MAX_EXPERIENCE_YEARS` | 3 | Skip Naukri jobs requiring more experience |
 | `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
 | `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
+| `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `chromium` = bundled Chromium |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for questionnaire answers |
 | `SEND_DAILY_EMAIL` | false | Email the digest after every live run |
 
@@ -174,7 +179,7 @@ See [MCP_SETUP.md](MCP_SETUP.md).
 ├── send_daily_email.py   # one-shot digest (cron-friendly)
 ├── docs/ARCHITECTURE.md  # diagrams, flows, data model, API
 ├── app/
-│   ├── core/             # paths, typed settings (.env), console, human-like input
+│   ├── core/             # paths, typed settings (.env), browser launcher, console, human-like input
 │   ├── ai/               # Groq client, answer generation, answer cache
 │   ├── database/         # applications.db: jobs, Q&A, email logs
 │   ├── services/         # bot_manager, readiness, profile, email_digest

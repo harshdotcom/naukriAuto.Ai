@@ -6,6 +6,7 @@ from app.ai.llm import init_llm
 from app.database.applications_db import has_tracked_job, init_db, record_failed_job, upsert_job
 from app.platforms.linkedin.click_buttons import close_modal
 from app.platforms.linkedin.click_easy_apply import capture_external_apply_url, click_easy_apply, inspect_apply_button
+from app.core.browser import open_browser
 from app.platforms.linkedin.config import SESSION_DIR, get_linkedin_config
 from app.platforms.linkedin.connect_hiring_team import (
     extract_hiring_team_members,
@@ -68,13 +69,12 @@ async def run_linkedin_bot(
     def easy_limit_reached() -> bool:
         return (already_easy_today + easy_applied_count) >= daily_easy_limit
 
-    async with async_playwright() as p:
-        context = await p.chromium.launch_persistent_context(
-            user_data_dir=SESSION_DIR,
-            headless=False,
-            viewport={"width": 1366, "height": 840},
-        )
-        page = context.pages[0] if context.pages else await context.new_page()
+    async with async_playwright() as p, open_browser(
+        p,
+        "linkedin",
+        viewport={"width": 1366, "height": 840},
+        chromium_profile_dir=SESSION_DIR,
+    ) as page:
 
         try:
             logged_in = await handle_linkedin_login(page, cfg["email"], cfg["password"])
@@ -380,5 +380,3 @@ async def run_linkedin_bot(
                 "total": total_processed(),
                 "failed": failed_count,
             }
-        finally:
-            await context.close()

@@ -71,7 +71,7 @@ flowchart TB
 
     BM -- "spawn · SIGTERM" --> Bots
     Bots -- "stdout" --> RUNS
-    Bots -- "Playwright" --> SITES
+    Bots -- "Playwright · real Chrome or Chromium" --> SITES
     Bots -- "applied · portal · failed" --> DB
     NK & LI -- "questionnaires" --> LLM
     NK --> AC
@@ -90,6 +90,7 @@ flowchart TB
 |---|---|
 | Single control surface | Every setting, document and bot action is exposed by the dashboard API; the CLI scripts remain only as the processes the dashboard launches. |
 | Configuration | `app/core/settings.py` is the one registry of tunables (type, default, limits, secret flag). It reads and writes `.env`, so the CLI, dashboard and MCP server always agree. Secrets are write-only from the browser. |
+| Browser | `app/core/browser.py` is the only place a browser is launched. With `BROWSER=chrome` (default) each bot drives the **installed Google Chrome** through Playwright with a dedicated profile in `data/browser_profiles/chrome/<site>`, so sign-ins persist and sites see a genuine Chrome; your everyday Chrome profile is never used. `BROWSER=chromium` restores Playwright's bundled Chromium. |
 | Process isolation | Each bot run is a separate Python subprocess with its own browser. A crash or hang in a bot never takes the dashboard down, and **Stop** can always kill it. |
 | Run state | `data/mcp_runs/runs.json` + one log file per run, shared by the dashboard and MCP server, so status survives restarts. |
 | Data | SQLite (`applications.db`) is the system of record for jobs, Q&A and email history. |
@@ -111,6 +112,7 @@ flowchart TB
     ├── core/               # no business logic
     │   ├── paths.py        #   every file location
     │   ├── settings.py     #   typed settings registry backed by .env
+    │   ├── browser.py      #   opens real Google Chrome (own profile per site) or bundled Chromium
     │   ├── console.py      #   UTF-8 stdout for Windows
     │   └── human.py        #   human-like delays, typing, mouse moves
     ├── ai/

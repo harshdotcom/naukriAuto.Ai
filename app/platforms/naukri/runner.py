@@ -9,6 +9,7 @@ from playwright.async_api import async_playwright
 
 from app.ai.llm import init_llm
 from app.core import settings
+from app.core.browser import open_browser
 from app.core.human import human_delay
 from app.platforms.naukri.apply import apply_to_selected
 from app.platforms.naukri.job_page import RECOMMENDATION_TABS, open_recommended_jobs, open_tab
@@ -37,11 +38,13 @@ async def run_naukri_bot(max_applications: int | None = None) -> dict[str, Any]:
     system_prompt, human_prompt = get_system_prompt(), get_human_prompt()
     total_applied = 0
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=False, slow_mo=random.randint(40, 80))
-        context = await browser.new_context(viewport={"width": 1280, "height": 720}, user_agent=USER_AGENT)
-        page = await context.new_page()
-
+    async with async_playwright() as p, open_browser(
+        p,
+        "naukri",
+        viewport={"width": 1280, "height": 720},
+        slow_mo=random.randint(40, 80),
+        chromium_user_agent=USER_AGENT,
+    ) as page:
         # Naukri's recom-jobs API tells us which jobs are company-site / walk-in, which
         # have no quick-apply checkbox; capture it so those still reach the dashboard.
         job_meta_by_id: dict[str, dict] = {}
@@ -89,4 +92,3 @@ async def run_naukri_bot(max_applications: int | None = None) -> dict[str, Any]:
         finally:
             save_and_print_report()
             print("🤖 Naukri AutoAI: Powering down...")
-            await browser.close()

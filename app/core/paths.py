@@ -13,7 +13,8 @@ LLM_CACHE_PATH = BASE_DIR / "naukri_autoai_memory.db"
 REPORTS_DIR = DATA_DIR / "reports"
 EXPORTS_DIR = DATA_DIR / "exports"
 RUNS_DIR = DATA_DIR / "mcp_runs"
-LINKEDIN_SESSION_DIR = DATA_DIR / "linkedin_session"
+LINKEDIN_SESSION_DIR = DATA_DIR / "linkedin_session"  # Chromium-mode LinkedIn profile
+BROWSER_PROFILES_DIR = DATA_DIR / "browser_profiles"  # Chrome-mode profiles, one per site
 
 RESUME_PATH = DATA_DIR / "resume.txt"
 SYSTEM_PROMPT_PATH = DATA_DIR / "system_prompt.txt"

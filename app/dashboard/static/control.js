@@ -17,6 +17,7 @@ const BOT_INFO = {
 };
 
 const SETTINGS_SECTION_BY_HINT = {
+  Browser: "browser",
   "AI engine": "ai",
   Naukri: "naukri",
   Instahyre: "instahyre",

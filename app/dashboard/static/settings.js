@@ -3,6 +3,7 @@
    Depends on helpers defined in app.js (api, escapeHtml, showToast, setActiveView). */
 
 const SECTION_NOTES = {
+  browser: "Google Chrome runs with its own AutoAI profile per site (data/browser_profiles/chrome), separate from your everyday Chrome, so sign-ins persist between runs. Sign in once in the bot's window if a site asks.",
   profile: "Your resume and the prompts the AI uses to answer recruiter questions on your behalf.",
   ai: "Groq answers recruiter questionnaires from your resume. Create a key at console.groq.com.",
   naukri: "Used to sign in to Naukri. The bot applies to recommended jobs in batches of five.",
@@ -47,9 +48,10 @@ function sectionReadiness(key) {
   switch (key) {
     case "profile": return docsOk("Resume") && docsOk("Prompt templates");
     case "ai": return docsOk("Groq API key");
-    case "naukri": return r.naukri?.checks[0]?.ok;
+    case "browser": return r.browser?.ready;
+    case "naukri": return r.naukri?.checks.find((c) => c.label.startsWith("Naukri"))?.ok;
     case "instahyre": return true;
-    case "linkedin": return r.linkedin?.ready;
+    case "linkedin": return r.linkedin?.checks.filter((c) => c.required && c.label !== r.browser?.checks[0]?.label).every((c) => c.ok);
     case "email": return r.email?.ready;
     default: return null;
   }
@@ -89,6 +91,11 @@ function fieldHtml(f) {
           <span class="toggle-text"><span class="toggle-label">${escapeHtml(f.label)}</span>${help}</span>
           <input type="checkbox" class="toggle" id="${id}" data-key="${f.key}" ${f.value === "true" ? "checked" : ""} />
         </label>`;
+    case "select":
+      control = `<select id="${id}" data-key="${f.key}">${(f.choices || [])
+        .map((c) => `<option value="${escapeHtml(c.value)}" ${c.value === f.value ? "selected" : ""}>${escapeHtml(c.label)}</option>`)
+        .join("")}</select>`;
+      break;
     case "textarea":
       control = `<textarea id="${id}" data-key="${f.key}" rows="3">${escapeHtml(f.value)}</textarea>`;
       break;

@@ -7,6 +7,7 @@ from app.core.console import force_utf8_output
 
 force_utf8_output()
 
+from app.core.browser import BrowserUnavailable  # noqa: E402
 from app.platforms.instahyre.runner import run_instahyre_bot  # noqa: E402
 
 
@@ -16,7 +17,11 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Scrape recruiter, LinkedIn and JD to the dashboard without clicking Apply.")
     args = parser.parse_args()
 
-    result = asyncio.run(run_instahyre_bot(max_applications=args.max, dry_run=args.dry_run))
+    try:
+        result = asyncio.run(run_instahyre_bot(max_applications=args.max, dry_run=args.dry_run))
+    except BrowserUnavailable as e:
+        print(f"❌ Instahyre AutoAI: {e}")
+        return 1
     return 0 if result.get("ok") else 1
 
 

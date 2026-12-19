@@ -30,14 +30,16 @@ class Setting:
     key: str
     label: str
     section: str
-    kind: str = "text"  # text | secret | email | url | number | bool | textarea
+    kind: str = "text"  # text | secret | email | url | number | bool | textarea | select
     default: str = ""
     help: str = ""
     minimum: int | None = None
     maximum: int | None = None
+    choices: tuple[tuple[str, str], ...] = ()  # (value, label) pairs for kind="select"
 
 
 SECTIONS: dict[str, str] = {
+    "browser": "Browser",
     "ai": "AI engine",
     "naukri": "Naukri",
     "instahyre": "Instahyre",
@@ -52,6 +54,10 @@ DEFAULT_CONNECTION_NOTE = (
 )
 
 SETTINGS: tuple[Setting, ...] = (
+    # Browser
+    Setting("BROWSER", "Browser the bots use", "browser", "select", "chrome",
+            help="Choose Bundled Chromium if Google Chrome isn't installed.",
+            choices=(("chrome", "Google Chrome (installed on this computer)"), ("chromium", "Bundled Chromium (Playwright)"))),
     # AI
     Setting("GROQ_API_KEY", "Groq API key", "ai", "secret", help="Used to answer recruiter questionnaires."),
     Setting("GROQ_MODEL", "Model", "ai", default="openai/gpt-oss-120b", help="Any chat model id available on Groq."),
@@ -152,6 +158,7 @@ def public_settings() -> dict[str, Any]:
                 "is_set": bool(raw),
                 "min": s.minimum,
                 "max": s.maximum,
+                "choices": [{"value": v, "label": label} for v, label in s.choices],
             })
         sections.append({"key": section_key, "title": title, "fields": fields})
     return {"sections": sections, "env_path": str(ENV_PATH)}
@@ -161,6 +168,8 @@ def _coerce(setting: Setting, value: Any) -> str:
     if setting.kind == "bool":
         return "true" if (value is True or str(value).strip().lower() in _TRUE) else "false"
     text = "" if value is None else str(value).strip()
+    if setting.kind == "select" and text not in {v for v, _ in setting.choices}:
+        raise ValueError(f"{setting.label} must be one of: {', '.join(v for v, _ in setting.choices)}.")
     if setting.kind == "number" and text:
         try:
             number = int(text)
