@@ -20,13 +20,16 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=8" />
+  <link rel="stylesheet" href="/static/styles.css?v=9" />
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
       <a href="#top" class="brand" id="brandLink">AutoAI Tracker</a>
       <div class="header-nav">
+        <button class="run-indicator hidden" id="runIndicator" title="Open Control Center">
+          <i class="pulse-dot"></i><span id="runIndicatorText">Bot running</span>
+        </button>
         <button class="header-link" id="importReportsBtn" title="Import latest JSON reports from disk">Sync</button>
         <button class="header-link" id="exportCsvTopBtn" title="Download current view as CSV">Export CSV</button>
         <button class="header-link header-link-accent" id="sendTodayTopBtn" title="Email today's summary and CSV">Send Digest</button>
@@ -100,10 +103,12 @@
     <!-- PRIMARY VIEW TABS (SEPARATED FROM STATUS FILTERS) -->
     <div class="views-bar">
       <nav class="view-tabs" aria-label="Primary views">
+        <button class="view-tab" data-view="control">Control Center<sup class="count count-live hidden" id="viewTabRunCount">0</sup></button>
         <button class="view-tab active" data-view="jobs">Applications<sup class="count" id="viewTabJobsCount">0</sup></button>
         <button class="view-tab" data-view="calendar">Calendar</button>
         <button class="view-tab" data-view="qa">Q&amp;A Log<sup class="count" id="viewTabQaCount">0</sup></button>
         <button class="view-tab" data-view="email">Email Digest</button>
+        <button class="view-tab" data-view="settings">Settings</button>
       </nav>
 
       <div class="platform-switcher" role="tablist" aria-label="Filter by platform">
@@ -115,6 +120,49 @@
     </div>
 
     <main>
+      <!-- CONTROL CENTER: RUN, MONITOR & STOP BOTS -->
+      <section id="controlView" class="view-section hidden">
+        <div class="section-head-row">
+          <div class="section-intro-tight">
+            <h2>Control Center</h2>
+            <p class="muted">Start a bot, watch it work, and stop it at any time. A browser window opens on this computer for each run.</p>
+          </div>
+          <button class="btn btn-text-sm" id="refreshRunsBtn">Refresh</button>
+        </div>
+
+        <div class="bot-grid" id="botGrid">
+          <p class="muted">Loading bots…</p>
+        </div>
+
+        <div class="console-layout">
+          <aside class="runs-panel">
+            <div class="panel-head">
+              <h3>Recent runs</h3>
+            </div>
+            <ul class="runs-list" id="runsList">
+              <li class="muted empty-line">No runs yet. Start a bot above.</li>
+            </ul>
+          </aside>
+
+          <div class="console-panel">
+            <div class="console-head">
+              <div class="console-title">
+                <span class="console-status" id="consoleStatus"></span>
+                <span id="consoleTitle">Live log</span>
+              </div>
+              <div class="console-actions">
+                <label class="checkbox-row checkbox-compact">
+                  <input type="checkbox" id="consoleFollow" checked />
+                  <span>Follow</span>
+                </label>
+                <button class="btn btn-ghost btn-sm hidden" id="consoleStopBtn">Stop run</button>
+              </div>
+            </div>
+            <pre class="console-output" id="consoleOutput" aria-live="polite">Select a run to see its log.</pre>
+          </div>
+        </div>
+      </section>
+
       <!-- APPLICATIONS VIEW -->
       <section id="jobsView" class="view-section">
         <div class="filter-strip">
@@ -340,12 +388,23 @@
           </div>
         </div>
       </section>
+      <!-- SETTINGS: CREDENTIALS, LIMITS, PROFILE & PROMPTS -->
+      <section id="settingsView" class="view-section hidden">
+        <div class="settings-layout">
+          <nav class="settings-nav" id="settingsNav" aria-label="Settings sections"></nav>
+          <div class="settings-body">
+            <div id="settingsPanel" class="settings-panel">
+              <p class="muted">Loading settings…</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="app-footer">
-      <div>AutoAI Tracker · Stored locally in <code>data/applications.db</code></div>
+      <div>AutoAI Tracker · Data stays on this computer in <code>data/</code> · Settings in <code>.env</code></div>
       <div class="footer-links">
-        <span>Run: <code>python main.py</code> · <code>python instahyre_bot.py</code> · <code>python linkedin_bot.py</code></span>
+        <span>Start everything with <code>python dashboard.py</code></span>
       </div>
     </footer>
   </div>
@@ -482,6 +541,8 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/app.js?v=8"></script>
+  <script src="/static/control.js?v=9"></script>
+  <script src="/static/settings.js?v=9"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>

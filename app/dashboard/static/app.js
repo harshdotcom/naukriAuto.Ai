@@ -175,15 +175,15 @@ async function loadIntegrations() {
   try {
     const integ = await api("/api/integrations");
     const items = [
-      { label: "Naukri", ok: integ.naukri_configured },
-      { label: "Instahyre", ok: integ.instahyre_configured },
-      { label: "LinkedIn", ok: integ.linkedin_configured },
-      { label: "Email", ok: integ.email_configured },
+      { label: "Naukri", ok: integ.naukri_configured, section: "naukri" },
+      { label: "Instahyre", ok: integ.instahyre_configured, section: "instahyre" },
+      { label: "LinkedIn", ok: integ.linkedin_configured, section: "linkedin" },
+      { label: "Email", ok: integ.email_configured, section: "email" },
     ];
     document.getElementById("integrationDots").innerHTML = items
       .map(
         (i) =>
-          `<span class="integ-pill" title="${i.ok ? "Connected" : "Not configured in .env"}"><i class="dot ${i.ok ? "dot-green" : "dot-amber"}"></i>${escapeHtml(i.label)}</span>`
+          `<button type="button" class="integ-pill" data-goto-settings="${i.section}" title="${i.ok ? "Configured — open settings" : "Not configured — click to set up"}"><i class="dot ${i.ok ? "dot-green" : "dot-amber"}"></i>${escapeHtml(i.label)}</button>`
       )
       .join("");
   } catch {
@@ -603,25 +603,46 @@ function setPlatform(platform) {
   refreshAll().catch((err) => showToast(`Error: ${err.message}`));
 }
 
+const VIEW_SECTIONS = {
+  control: "controlView",
+  jobs: "jobsView",
+  calendar: "calendarView",
+  qa: "qaView",
+  email: "emailView",
+  settings: "settingsView",
+};
+
+// Views that don't depend on the platform (source) filter.
+const PLATFORM_AGNOSTIC_VIEWS = new Set(["control", "settings", "qa"]);
+
+function loadView(view) {
+  const loaders = {
+    control: () => loadControl(),
+    jobs: loadJobs,
+    calendar: loadCalendar,
+    qa: loadQa,
+    email: loadEmailPanel,
+    settings: loadSettings,
+  };
+  return (loaders[view] || (() => Promise.resolve()))();
+}
+
 function setActiveView(view, filter = null) {
+  if (!VIEW_SECTIONS[view]) view = "jobs";
   state.view = view;
   if (filter !== null) state.filter = filter;
 
-  document.getElementById("jobsView").classList.toggle("hidden", view !== "jobs");
-  document.getElementById("calendarView").classList.toggle("hidden", view !== "calendar");
-  document.getElementById("qaView").classList.toggle("hidden", view !== "qa");
-  document.getElementById("emailView").classList.toggle("hidden", view !== "email");
-
+  for (const [key, id] of Object.entries(VIEW_SECTIONS)) {
+    document.getElementById(id).classList.toggle("hidden", key !== view);
+  }
   document.querySelectorAll(".view-tab").forEach((tab) => {
     tab.classList.toggle("active", tab.dataset.view === view);
   });
+  document.querySelector(".platform-switcher").classList.toggle("is-inert", PLATFORM_AGNOSTIC_VIEWS.has(view));
+  if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
 
   updateFilterUi();
-
-  if (view === "jobs") loadJobs();
-  if (view === "calendar") loadCalendar();
-  if (view === "qa") loadQa();
-  if (view === "email") loadEmailPanel();
+  Promise.resolve(loadView(view)).catch((err) => showToast(`Error: ${err.message}`));
 }
 
 function formatPrettyDate(isoDate) {
@@ -814,10 +835,7 @@ function closeModal() {
 
 async function refreshAll() {
   await Promise.all([loadIntegrations(), loadStats()]);
-  if (state.view === "jobs") await loadJobs();
-  if (state.view === "calendar") await loadCalendar();
-  if (state.view === "qa") await loadQa();
-  if (state.view === "email") await loadEmailPanel();
+  await loadView(state.view);
 }
 
 function bindEvents() {
@@ -1204,5 +1222,14 @@ function bindEvents() {
   state.calSelectedDate = today;
   document.getElementById("emailDateInput").value = today;
   bindEvents();
-  refreshAll().catch((err) => showToast(`Failed to load dashboard: ${err.message}`));
+  bindControlEvents();
+  bindSettingsEvents();
+  window.addEventListener("hashchange", () => {
+    const view = location.hash.slice(1);
+    if (VIEW_SECTIONS[view] && view !== state.view) setActiveView(view);
+  });
+  setActiveView(VIEW_SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : "jobs");
+  Promise.all([loadIntegrations(), loadStats()]).catch((err) => showToast(`Failed to load dashboard: ${err.message}`));
+  // Keeps the header "bot running" indicator current on every view.
+  if (state.view !== "control") loadControl({ includeReadiness: false }).catch(() => scheduleRunPolling());
 })();

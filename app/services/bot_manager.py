@@ -224,11 +224,15 @@ def _terminate(pid: int, proc: subprocess.Popen | None) -> None:
         else:
             os.kill(pid, sig)
 
+    def alive() -> bool:
+        # poll() reaps our own child; os.kill(pid, 0) would report a zombie as alive.
+        return proc.poll() is None if proc is not None else _pid_alive(pid)
+
     send(signal.SIGTERM)
     deadline = time.time() + 5.0
-    while time.time() < deadline and _pid_alive(pid):
+    while time.time() < deadline and alive():
         time.sleep(0.2)
-    if _pid_alive(pid):
+    if alive():
         send(getattr(signal, "SIGKILL", signal.SIGTERM))
 
 
