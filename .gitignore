@@ -10,3 +10,6 @@ resume.md
 db.json
 data/reports/
 data/linkedin_session/
+data/mcp_runs/
+data/exports/
+*.tmp

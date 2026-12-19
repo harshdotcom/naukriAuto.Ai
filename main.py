@@ -1,56 +1,29 @@
-import sys
+"""Run the Naukri auto-apply bot. Usually launched from the dashboard's Control Center."""
 
-# On Windows, redirected output and legacy consoles default to cp1252, which
-# crashes on the emoji used throughout Naukri AutoAI's logs (✅, 🤖, ⚠️). Force UTF-8
-# so no print() ever raises UnicodeEncodeError.
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
-
-# Give immediate feedback: the imports below pull in langchain_groq ->
-# transformers -> torch, which can take 30-60s on the first run. Without this
-# line the terminal shows nothing and looks frozen, tempting a Ctrl+C mid-import.
-print(
-    "🤖 Naukri AutoAI: Booting up... loading AI engine "
-    "(first launch can take up to a minute while PyTorch/Transformers initialize).",
-    flush=True,
-)
-
+import argparse
 import asyncio
-import os
-import json
 
-from app.ai.llm import init_llm
-from app.utils.file_loader import get_resume, get_system_prompt, get_human_prompt
-from app.bot.bot_runner import run_bot
+from app.core.console import force_utf8_output
+
+force_utf8_output()
+
+# The imports below pull in langchain -> transformers -> torch, which can take
+# 30-60s on first launch; print first so the terminal doesn't look frozen.
+print("🤖 Naukri AutoAI: Booting up... loading AI engine (first launch can take up to a minute).", flush=True)
+
+from app.platforms.naukri.runner import run_naukri_bot  # noqa: E402
 
 
-async def main():
-    if not os.path.exists('data/db.json'):
-        with open('data/db.json', 'w') as f:
-            json.dump([], f)
-    llm = init_llm()
-    resume = get_resume()
-    system_prompt = get_system_prompt()
-    human_prompt = get_human_prompt()
-    
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run the Naukri automated application bot.")
+    parser.add_argument("--max", type=int, default=None, help="Maximum applications this run (default: NAUKRI_MAX_APPS).")
+    args = parser.parse_args()
 
-    if llm == None:
-        print("❌ Naukri AutoAI: AI Initialization Failed.")
-        return
-    
-    if not resume:
-        print("❌ Naukri AutoAI: Resume Not Found (add data/resume.txt).")
-        return
-    
-    if system_prompt == None or human_prompt == None:
-        print("❌ Naukri AutoAI: Prompts Not Found.")
-        return
-
-    await run_bot(llm, resume, system_prompt, human_prompt)
+    result = asyncio.run(run_naukri_bot(max_applications=args.max))
+    if not result.get("ok"):
+        print(f"❌ Naukri AutoAI: {result.get('error')}")
+    return 0 if result.get("ok") else 1
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(main())

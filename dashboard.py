@@ -1,24 +1,19 @@
+"""Start the local dashboard — the single place to configure, run and monitor every bot."""
+
 import argparse
-import os
-import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
+from app.core.console import force_utf8_output
 
-from dotenv import load_dotenv
+force_utf8_output()
 
-load_dotenv()
-
-from app.dashboard.server import run_server
+from app.core import settings  # noqa: E402
+from app.dashboard.server import run_server  # noqa: E402
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start the Naukri AutoAI local dashboard.")
-    parser.add_argument("--host", default=os.getenv("DASHBOARD_HOST", "127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(os.getenv("DASHBOARD_PORT", "8787")))
+    parser = argparse.ArgumentParser(description="Start the AutoAI local dashboard.")
+    parser.add_argument("--host", default=settings.get_str("DASHBOARD_HOST") or "127.0.0.1")
+    parser.add_argument("--port", type=int, default=int(settings.get_str("DASHBOARD_PORT") or 8787))
     args = parser.parse_args()
     run_server(host=args.host, port=args.port)
 

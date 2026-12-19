@@ -7,10 +7,9 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote_plus
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-DB_PATH = os.path.join(DATA_DIR, "applications.db")
-REPORTS_DIR = os.path.join(DATA_DIR, "reports")
+from app.core.paths import APPLICATIONS_DB_PATH, DATA_DIR, REPORTS_DIR
+
+DB_PATH = str(APPLICATIONS_DB_PATH)
 
 VALID_STATUSES = {"applied", "external_portal", "walkin", "failed", "ignored"}
 VALID_PLATFORMS = {"naukri", "instahyre", "linkedin", "manual"}
