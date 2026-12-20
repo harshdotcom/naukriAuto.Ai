@@ -1,6 +1,8 @@
 /* AutoAI Job Tracker — landing page behaviour.
    Three scripted demos (Apply, Answer, Track) that play while on screen, loop,
-   can be paused, and show their finished state when motion is reduced. */
+   can be paused, and show their finished state when motion is reduced; plus the
+   ASCII field, dithered frames, letter-resolve headings, step-card stack,
+   screens accordion and FAQ cards. */
 (() => {
   "use strict";
 
@@ -492,65 +494,228 @@
   });
 
   /* ------------------------------------------------------------ reveal on scroll */
-  const reveals = $$(".reveal");
+  const reveals = $$(".reveal, .layers, .fcard, .blur-in");
+  const revealNow = (n) => n.classList.add("is-in");
   if (reduceMotion) {
-    reveals.forEach((n) => n.classList.add("is-in"));
+    reveals.forEach(revealNow);
   } else {
     const revealer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          entry.target.classList.add("is-in");
+          revealNow(entry.target);
           revealer.unobserve(entry.target);
         }
       }
-    }, { threshold: 0, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
     reveals.forEach((n) => {
       // The hero animates in on load; everything else as it scrolls into view.
-      if (n.closest(".hero")) requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add("is-in")));
+      if (n.closest(".hero")) requestAnimationFrame(() => requestAnimationFrame(() => revealNow(n)));
       else revealer.observe(n);
     });
   }
 
-  /* ------------------------------------------------------------ screens tabs */
-  const SHOT_CAPTIONS = {
-    control: "Start, stop and watch every bot, with a live log and a setup checklist for each one.",
-    apps: "Every application with its source, match score, recruiter contact and status.",
-    cal: "A calendar of what was applied, what needs the portal, and what failed, day by day.",
-    qa: "Every recruiter question the AI answered, so you can review it.",
-    mail: "A digest email after each run, with a CSV of everything.",
-    settings: "Accounts, limits and options. Passwords are saved but never shown again.",
-    dark: "A dark theme for late-night job hunting.",
-  };
-  const tabs = $$(".tabs [role=tab]");
-  const panel = $("#panel-shots");
-  const shots = $$(".shot-viewport img");
-  const caption = $(".shot-caption");
-  const fullSize = $(".shot-full");
-  function selectTab(tab, focus = false) {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-    });
-    shots.forEach((img) => img.classList.toggle("is-active", img.dataset.shot === tab.dataset.shot));
-    caption.textContent = SHOT_CAPTIONS[tab.dataset.shot];
-    const active = shots.find((img) => img.dataset.shot === tab.dataset.shot);
-    if (active) fullSize.href = active.getAttribute("src");
-    tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
-    panel.setAttribute("aria-labelledby", tab.id);
-    if (focus) tab.focus();
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (e) => {
-      const keys = { ArrowRight: 1, ArrowLeft: -1 };
-      if (e.key in keys) {
-        e.preventDefault();
-        selectTab(tabs[(i + keys[e.key] + tabs.length) % tabs.length], true);
-      } else if (e.key === "Home" || e.key === "End") {
-        e.preventDefault();
-        selectTab(tabs[e.key === "Home" ? 0 : tabs.length - 1], true);
+  /* ------------------------------------------------------------ headings that resolve letter by letter
+     Each heading keeps its text for assistive tech (aria-label); the per-letter spans are decorative. */
+  $$(".blur-in").forEach((h) => {
+    const text = h.textContent.trim().replace(/\s+/g, " ");
+    h.setAttribute("aria-label", text);
+    const frag = document.createDocumentFragment();
+    let i = 0;
+    text.split(" ").forEach((word, wi, words) => {
+      const w = make("span", "w");
+      w.setAttribute("aria-hidden", "true");
+      for (const ch of word) {
+        const c = make("span", "ch", ch);
+        // Mostly left-to-right with a little scatter, like a signal resolving.
+        c.style.setProperty("--d", `${(i * 0.028 + Math.random() * 0.35).toFixed(3)}s`);
+        w.append(c);
+        i++;
       }
+      frag.append(w);
+      if (wi < words.length - 1) frag.append(document.createTextNode(" "));
+    });
+    h.replaceChildren(frag);
+  });
+
+  /* ------------------------------------------------------------ ASCII field (hero + CTA)
+     A grid of characters whose density follows slowly drifting glow blobs. */
+  const GLYPHS = "·:;=+x*#%$&@8";
+  function asciiField(canvas, { soft = false } = {}) {
+    const ctx = canvas.getContext("2d");
+    const cell = 14;
+    let w = 0, h = 0, cols = 0, rows = 0, dpr = 1, raf = 0, running = false, last = 0;
+    const seeds = Array.from({ length: cols * rows || 4096 }, () => Math.random());
+    const blobs = soft
+      ? [{ x: 0.5, y: 0.5, r: 0.42, sx: 0.07, sy: 0.05, c: [139, 108, 255] }, { x: 0.3, y: 0.6, r: 0.25, sx: 0.05, sy: 0.08, c: [240, 131, 75] }]
+      : [
+          { x: 0.72, y: 0.26, r: 0.36, sx: 0.05, sy: 0.04, c: [139, 108, 255] },
+          { x: 0.55, y: 0.62, r: 0.42, sx: 0.04, sy: 0.06, c: [118, 86, 240] },
+          { x: 0.12, y: 0.88, r: 0.22, sx: 0.06, sy: 0.03, c: [200, 90, 150] },
+          { x: 0.95, y: 0.7, r: 0.25, sx: 0.03, sy: 0.05, c: [150, 120, 255] },
+        ];
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      cols = Math.ceil(w / cell); rows = Math.ceil(h / cell);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `500 11px "Geist Mono", ui-monospace, monospace`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      draw(performance.now());
+    }
+    function draw(now) {
+      const t = now / 1000;
+      ctx.clearRect(0, 0, w, h);
+      const pos = blobs.map((b) => ({
+        x: (b.x + Math.sin(t * b.sx * 6.28 + b.r * 9) * 0.08) * w,
+        y: (b.y + Math.cos(t * b.sy * 6.28 + b.r * 5) * 0.08) * h,
+        r2: Math.pow(b.r * Math.max(w, h), 2), c: b.c,
+      }));
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const px = x * cell + cell / 2, py = y * cell + cell / 2;
+          let v = 0, cr = 0, cg = 0, cb = 0;
+          for (const b of pos) {
+            const dx = px - b.x, dy = py - b.y;
+            const k = Math.exp(-(dx * dx + dy * dy) / b.r2 * 2.2);
+            v += k; cr += b.c[0] * k; cg += b.c[1] * k; cb += b.c[2] * k;
+          }
+          const seed = seeds[(y * 131 + x * 17) % seeds.length];
+          // a faint drifting wave so the field never looks static
+          const wave = 0.5 + 0.5 * Math.sin(x * 0.18 + y * 0.11 + t * 0.9 + seed * 6.28);
+          const glow = Math.min(1, v * 0.6);
+          // background: a sparse, dim field; glow: denser, brighter, coloured glyphs
+          if (glow < 0.12 && seed > 0.18 + wave * 0.5) continue;
+          const level = Math.min(1, glow + wave * 0.08);
+          const gi = Math.min(GLYPHS.length - 1, Math.floor(level * (GLYPHS.length - 1) * 0.95 + seed * 2.5));
+          const ch = GLYPHS[gi];
+          const n = v > 0.001 ? 1 / v : 0;
+          const r = v > 0.04 ? cr * n : 150, g = v > 0.04 ? cg * n : 150, bl = v > 0.04 ? cb * n : 170;
+          const alpha = glow < 0.12 ? 0.1 + wave * 0.08 : Math.min(0.7, 0.08 + Math.pow(glow, 1.6) * 0.75);
+          ctx.fillStyle = `rgba(${r | 0},${g | 0},${bl | 0},${alpha.toFixed(3)})`;
+          ctx.fillText(ch, px, py);
+        }
+      }
+    }
+    function frame(now) {
+      if (!running) return;
+      if (now - last > 66) { last = now; draw(now); } // ~15 fps is plenty for a slow drift
+      raf = requestAnimationFrame(frame);
+    }
+    function setRunning(on) {
+      if (reduceMotion) on = false;
+      if (on === running) return;
+      running = on;
+      if (on) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
+    }
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([e]) => setRunning(e.isIntersecting && !document.hidden)).observe(canvas);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) setRunning(false); });
+    if (document.fonts) document.fonts.ready.then(resize);
+    return { setRunning };
+  }
+  $$("canvas.ascii").forEach((c) => asciiField(c, { soft: c.classList.contains("ascii-soft") }));
+
+  /* ------------------------------------------------------------ dithered pixel frames
+     Ordered (Bayer) dithering of a violet→orange glow into small coloured squares. */
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+  function paintDither(canvas) {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const px = 5; // one dither cell on screen
+    const cols = Math.ceil(r.width / px), rows = Math.ceil(r.height / px);
+    // Each cell is drawn as a 2×2 coloured square plus a 1px dark gap, then scaled up crisply by CSS.
+    const W = cols * 3, H = rows * 3;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(W, H);
+    const put = (x, y, rgb) => {
+      for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
+        const k = ((y * 3 + dy) * W + (x * 3 + dx)) * 4;
+        const gap = dx === 2 || dy === 2;
+        img.data[k] = gap ? 5 : rgb[0]; img.data[k + 1] = gap ? 4 : rgb[1]; img.data[k + 2] = gap ? 9 : rgb[2]; img.data[k + 3] = 255;
+      }
+    };
+    const violet = [139, 108, 255], orange = [240, 131, 75], blue = [70, 90, 220];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const u = x / cols, v = y / rows;
+        // edge-weighted: bright at the border, dark toward the window in the middle
+        const edge = Math.max(Math.abs(u - 0.5) * 2, Math.abs(v - 0.5) * 2);
+        // brighter toward the outer edge and the lower-right corner, with a little grain
+        const corner = Math.max(0, (u + v) / 2 - 0.55) * 0.9;
+        const glow = Math.pow(edge, 3) * 0.72 + corner + 0.03 + Math.random() * 0.1;
+        const tOrange = Math.min(1, Math.max(0, (v * 0.9 + u * 0.35) - 0.45) * 1.6);
+        const tBlue = Math.max(0, 0.45 - v) * 0.8;
+        const c = violet.map((vv, i) => vv * (1 - tOrange) + orange[i] * tOrange).map((vv, i) => vv * (1 - tBlue) + blue[i] * tBlue);
+        const on = glow > BAYER[(y % 4) * 4 + (x % 4)];
+        const dim = on ? 0.3 + 0.55 * Math.min(1, glow) : 0.06 + Math.random() * 0.05;
+        put(x, y, c.map((vv) => vv * dim));
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  const ditherRO = new ResizeObserver((entries) => entries.forEach((e) => paintDither(e.target)));
+  $$("canvas.dither").forEach((c) => ditherRO.observe(c));
+
+  /* ------------------------------------------------------------ setup: stacked step cards */
+  $$("[data-stack]").forEach((root) => {
+    const cards = $$(".step-card", root);
+    const count = $(".stack-count b", root);
+    let front = 0, timer = 0, inView = false, hovered = false;
+    function layout() {
+      cards.forEach((card, i) => {
+        const pos = (i - front + cards.length) % cards.length;
+        card.dataset.pos = String(pos);
+        card.setAttribute("aria-hidden", String(pos !== 0 && window.innerWidth > 760));
+      });
+      count.textContent = String(front + 1).padStart(2, "0");
+    }
+    function go(dir) { front = (front + dir + cards.length) % cards.length; layout(); }
+    function tick() {
+      clearTimeout(timer);
+      if (reduceMotion || !inView || hovered) return;
+      timer = setTimeout(() => { go(1); tick(); }, 3400);
+    }
+    $$(".stack-btn", root).forEach((b) => b.addEventListener("click", () => { go(Number(b.dataset.dir)); tick(); }));
+    root.addEventListener("mouseenter", () => { hovered = true; clearTimeout(timer); });
+    root.addEventListener("mouseleave", () => { hovered = false; tick(); });
+    root.addEventListener("focusin", () => { hovered = true; clearTimeout(timer); });
+    root.addEventListener("focusout", () => { hovered = false; tick(); });
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; tick(); }, { threshold: 0.4 }).observe(root);
+    layout();
+  });
+
+  /* ------------------------------------------------------------ screens accordion */
+  const accItems = $$(".acc-item");
+  const shots = $$(".shot-viewport img");
+  const shotCount = $(".shot-count");
+  const fullSize = $(".shot-full");
+  function openAcc(item) {
+    accItems.forEach((it, i) => {
+      const on = it === item;
+      it.classList.toggle("is-open", on);
+      $(".acc-head", it).setAttribute("aria-expanded", String(on));
+      $(".acc-body", it).hidden = !on;
+      if (on && shotCount) shotCount.textContent = `${String(i + 1).padStart(2, "0")} / ${String(accItems.length).padStart(2, "0")}`;
+    });
+    shots.forEach((img) => img.classList.toggle("is-active", img.dataset.shot === item.dataset.shot));
+    const active = shots.find((img) => img.dataset.shot === item.dataset.shot);
+    if (active && fullSize) fullSize.href = active.getAttribute("src");
+  }
+  accItems.forEach((item) => $(".acc-head", item).addEventListener("click", () => openAcc(item)));
+
+  /* ------------------------------------------------------------ FAQ cards */
+  $$(".qcard").forEach((card) => {
+    const btn = $(".qa-btn", card);
+    const body = $(".qa-body", card);
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", String(open));
+      btn.firstChild.textContent = open ? "Hide answer" : "Show answer";
+      body.hidden = !open;
+      card.classList.toggle("is-open", open);
     });
   });
 
@@ -567,19 +732,20 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !mobileNav.hidden) { setMenu(false); menuBtn.focus(); }
   });
-  window.matchMedia("(min-width: 761px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
+  window.matchMedia("(min-width: 861px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
 
   /* ------------------------------------------------------------ copy buttons */
-  $$(".copy").forEach((btn) => {
+  $$("[data-copy-text]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const text = $(`#${btn.dataset.copy}`).innerText.trim();
-      try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = "Copied";
-      } catch {
-        btn.textContent = "Select & copy";
+      const text = btn.dataset.copyText;
+      let ok = true;
+      try { await navigator.clipboard.writeText(text); } catch { ok = false; }
+      if (btn.classList.contains("cmd")) {
+        if (ok) { btn.classList.add("done"); setTimeout(() => btn.classList.remove("done"), 1400); }
+      } else {
+        btn.textContent = ok ? "Copied" : "Select & copy";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1800);
       }
-      setTimeout(() => { btn.textContent = "Copy"; }, 1800);
     });
   });
 })();
