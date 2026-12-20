@@ -719,6 +719,42 @@
     });
   });
 
+  /* ------------------------------------------------------------ GitHub stars (live)
+     Real counts from GitHub's public API, cached for an hour. Nothing is shown until a
+     real number is known, so the page never displays a stale or made-up count. */
+  (async () => {
+    const REPO = "harshdotcom/naukriAuto.Ai";
+    const KEY = "autoai-gh-stats";
+    const TTL = 60 * 60 * 1000;
+    const fmt = (n) => (n < 1000 ? String(n) : n < 10000 ? `${(Math.floor(n / 100) / 10).toString()}k` : `${Math.floor(n / 1000)}k`);
+    function render(stats, fresh) {
+      $$('[data-gh="stars"]').forEach((el) => {
+        el.textContent = fmt(stats.stars);
+        el.title = `${stats.stars.toLocaleString("en-IN")} GitHub stars`;
+        el.hidden = false;
+        if (fresh && !reduceMotion) el.classList.add("pop");
+      });
+      $$('[data-gh="forks"]').forEach((el) => { el.textContent = fmt(stats.forks); });
+      $$('[data-gh="stars-label"]').forEach((el) => { el.textContent = stats.stars === 1 ? "star" : "stars"; });
+      $$('[data-gh="forks-label"]').forEach((el) => { el.textContent = stats.forks === 1 ? "fork" : "forks"; });
+      $$("[data-gh-star]").forEach((a) => a.setAttribute("aria-label", `Star AutoAI on GitHub (${stats.stars} ${stats.stars === 1 ? "star" : "stars"})`));
+      $$("[data-gh-proof]").forEach((el) => { el.hidden = false; requestAnimationFrame(() => el.classList.add("is-in")); });
+    }
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { /* storage blocked */ }
+    if (cached && Number.isFinite(cached.stars)) render(cached, false);
+    if (cached && Date.now() - cached.at < TTL) return;
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) return; // rate-limited or offline: keep the cached numbers, or show none
+      const data = await res.json();
+      const stats = { stars: Number(data.stargazers_count), forks: Number(data.forks_count), at: Date.now() };
+      if (!Number.isFinite(stats.stars) || !Number.isFinite(stats.forks)) return;
+      try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch { /* storage blocked */ }
+      render(stats, !cached);
+    } catch { /* network error: leave as is */ }
+  })();
+
   /* ------------------------------------------------------------ mobile menu */
   const menuBtn = $(".menu-btn");
   const mobileNav = $("#mobile-nav");
