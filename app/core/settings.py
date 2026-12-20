@@ -44,9 +44,22 @@ SECTIONS: dict[str, str] = {
     "naukri": "Naukri",
     "instahyre": "Instahyre",
     "linkedin": "LinkedIn",
+    "yc": "YC Work at a Startup",
     "email": "Email digest",
     "server": "Dashboard & MCP",
 }
+
+_YC_COMPANIES = (
+    "https://www.workatastartup.com/companies?demographic=any&hasEquity=any&hasSalary=any&industry=any"
+    "&interviewProcess=any&layout=list-compact&remote={remote}&sortBy=created_desc&tab=any&usVisaNotRequired=any"
+)
+# Remote-friendly companies first, then all newest companies (for Bengaluru / Gurugram on-site roles).
+YC_DEFAULT_COMPANIES_URLS = "\n".join(_YC_COMPANIES.format(remote=r) for r in ("only", "any"))
+
+YC_DEFAULT_NOTE = (
+    "Hi {founders},\n\nI'm excited about the {job_title} role at {company}. My background matches what you're "
+    "building, and I'd love to help. My profile has the details, and I'm happy to share more or jump on a quick call.\n\nThanks!"
+)
 
 DEFAULT_CONNECTION_NOTE = (
     "Hi {name}, I applied for the {job_title} role at {company}. "
@@ -88,6 +101,24 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("AUTO_CONNECT_HIRING_TEAM", "Send connection requests to hiring team", "linkedin", "bool", "false"),
     Setting("CONNECTION_NOTE_TEMPLATE", "Connection note", "linkedin", "textarea", DEFAULT_CONNECTION_NOTE,
             help="Placeholders: {name}, {job_title}, {company}."),
+    # YC Work at a Startup
+    Setting("YC_COMPANIES_URLS", "Companies search URLs", "yc", "textarea", YC_DEFAULT_COMPANIES_URLS,
+            help="One per line. Set filters on workatastartup.com/companies while signed in and paste the URL. "
+                 "Companies from every URL are scanned in turn; the location filter below decides which jobs are kept."),
+    Setting("YC_LOCATIONS", "Locations to keep", "yc", default="Bengaluru, Gurugram, Remote",
+            help="Comma-separated. Bangalore/Gurgaon spellings match too. Remote counts only when open to India "
+                 "(plain Remote, or Remote listing India/worldwide); 'Remote (US)' is skipped."),
+    Setting("YC_TITLE_KEYWORDS", "Job title keywords", "yc",
+            default="engineer, developer, software, sde, backend, frontend, full stack, fullstack",
+            help="Keep jobs whose title has any of these words. Leave blank for every role."),
+    Setting("YC_MAX_EXPERIENCE_YEARS", "Max experience required (years)", "yc", "number", "3",
+            help="Skip jobs whose minimum experience is above this.", minimum=0, maximum=40),
+    Setting("YC_MAX_APPS", "Max applications per run", "yc", "number", "20", minimum=1, maximum=100),
+    Setting("YC_MAX_COMPANIES", "Companies to scan per run", "yc", "number", "150", minimum=10, maximum=1000,
+            help="Across all URLs above."),
+    Setting("YC_NOTE_TEMPLATE", "Note to founders (fallback)", "yc", "textarea", YC_DEFAULT_NOTE,
+            help="Each application includes a short note. With a Groq key the AI writes it from your resume and the job; "
+                 "otherwise this template is used. Placeholders: {founders}, {company}, {job_title}."),
     # Email
     Setting("SMTP_HOST", "SMTP host", "email", default="smtp.gmail.com"),
     Setting("SMTP_PORT", "SMTP port", "email", "number", "587", minimum=1, maximum=65535),
@@ -132,6 +163,11 @@ def get_int(key: str) -> int:
     if setting and setting.maximum is not None:
         value = min(setting.maximum, value)
     return value
+
+
+def get_lines(key: str) -> list[str]:
+    """Non-empty, stripped lines of a textarea setting."""
+    return [line.strip() for line in get_str(key).splitlines() if line.strip()]
 
 
 def get_bool(key: str) -> bool:

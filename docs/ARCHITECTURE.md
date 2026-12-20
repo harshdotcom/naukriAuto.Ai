@@ -1,6 +1,6 @@
 # AutoAI Job Tracker — Architecture
 
-AutoAI automates job applications on **Naukri**, **Instahyre** and **LinkedIn**, records every
+AutoAI automates job applications on **Naukri**, **Instahyre**, **LinkedIn** and **YC Work at a Startup**, records every
 outcome in a local SQLite tracker, and is operated entirely from a local web dashboard
 (or, optionally, from Claude/ChatGPT through an MCP server).
 
@@ -39,6 +39,7 @@ flowchart TB
         NK["Naukri<br/><small>main.py</small>"]
         IH["Instahyre<br/><small>instahyre_bot.py</small>"]
         LI["LinkedIn<br/><small>linkedin_bot.py</small>"]
+        YC["YC Work at a Startup<br/><small>yc_bot.py</small>"]
     end
 
     subgraph AILayer["⑤ AI · app/ai"]
@@ -58,7 +59,7 @@ flowchart TB
 
     subgraph External["External services"]
         direction LR
-        SITES["naukri.com · instahyre.com · linkedin.com"]
+        SITES["naukri.com · instahyre.com · linkedin.com · workatastartup.com"]
         GROQ["Groq API"]
         SMTP["SMTP server"]
     end
@@ -74,6 +75,7 @@ flowchart TB
     Bots -- "Playwright · real Chrome or Chromium" --> SITES
     Bots -- "applied · portal · failed" --> DB
     NK & LI -- "questionnaires" --> LLM
+    YC -- "note to founders" --> LLM
     NK --> AC
     Bots -. "auto digest" .-> EM
 
@@ -106,6 +108,7 @@ flowchart TB
 ├── main.py                 # Naukri bot process    → app/platforms/naukri/runner.py
 ├── instahyre_bot.py        # Instahyre bot process → app/platforms/instahyre/runner.py
 ├── linkedin_bot.py         # LinkedIn bot process  → app/platforms/linkedin/runner.py
+├── yc_bot.py               # YC bot process        → app/platforms/yc/runner.py
 ├── mcp_server.py           # MCP server            → app/mcp/server.py
 ├── send_daily_email.py     # one-shot digest (cron-friendly)
 └── app/
@@ -130,7 +133,8 @@ flowchart TB
     ├── platforms/          # one package per job site
     │   ├── naukri/         #   runner · login · job_page · select_jobs · apply · questionnaire · report
     │   ├── instahyre/      #   runner · login · scraper
-    │   └── linkedin/       #   runner · config · login · click_* · fill_form · connect_hiring_team · safety · …
+    │   ├── linkedin/       #   runner · config · login · click_* · fill_form · connect_hiring_team · safety · …
+    │   └── yc/             #   runner · login · jobs (page data + filters) · note · apply
     ├── dashboard/
     │   ├── server.py       #   route table + JSON API + static files
     │   └── static/         #   index.html · app.js · control.js · settings.js · styles.css
@@ -209,7 +213,7 @@ flowchart TD
     K -- yes --> L[Click bulk Apply]
     L --> M{Redirected or error toast?}
     M -- yes --> N[(Save batch as Needs Portal / Failed)]
-    M -- no --> Q[Answer questionnaire — see 4.4]
+    M -- no --> Q[Answer questionnaire — see 4.5]
     Q --> R[(Save batch as Applied)]
     N --> S{applied ≥ NAUKRI_MAX_APPS?}
     R --> S
@@ -266,7 +270,41 @@ flowchart TD
     R -- yes --> S([Summary · optional email digest])
 ```
 
-### 4.4 Answering a questionnaire question (Naukri)
+### 4.4 YC Work at a Startup
+
+workatastartup.com is an Inertia.js app: each page carries its data as JSON in a `data-page` attribute.
+The bot reads jobs from that JSON (fetched inside the signed-in tab, so it works in every browser mode)
+rather than scraping visible text.
+
+```mermaid
+flowchart TD
+    A([Start]) --> B{Signed in?<br/><small>/companies not redirected · nav.paths.logout set</small>}
+    B -- no --> B2[Open YC sign-in in a new tab · you sign in · wait up to 10 min]
+    B2 --> C
+    B -- yes --> C[Open each URL in YC_COMPANIES_URLS · scroll · collect company slugs]
+    C --> D[Next company: read its open jobs from page data]
+    D --> E{Location · title · experience match?<br/><small>Bengaluru / Gurugram / Remote open to India</small>}
+    E -- no --> D
+    E -- yes --> F{Already applied / tracked?}
+    F -- yes --> D
+    F -- no --> G[Read the full job page · re-check filters]
+    G --> H[Write note to founders<br/><small>Groq + resume, or your template</small>]
+    H --> I{Dry run?}
+    I -- yes --> J[(Save as Needs Portal + note)]
+    I -- no --> K{Form is just message + send?}
+    K -- yes --> L[Fill note · send · confirm] --> M[(Save as Applied)]
+    K -- extra questions --> N[(Save as Needs Portal for you to finish)]
+    L -- not confirmed --> O[(Save as Failed)]
+    J & M & N & O --> P{cap or company budget reached?}
+    P -- no --> D
+    P -- yes --> Q([Summary · optional email digest])
+```
+
+Location rule: each " / " part of YC's location is one option. A city matches by whole word (Bengaluru/Bangalore,
+Gurugram/Gurgaon). "Remote" counts when it is unrestricted or its region list names India (as a country, the
+last item of an entry), Asia/APAC or worldwide — so "Remote (US)" and "Remote (Indianapolis, IN, US)" are skipped.
+
+### 4.5 Answering a questionnaire question (Naukri)
 
 ```mermaid
 flowchart LR
@@ -293,7 +331,7 @@ erDiagram
     JOBS {
         int id PK
         text job_key UK "platform + id/url/title|company"
-        text platform "naukri | instahyre | linkedin | manual"
+        text platform "naukri | instahyre | linkedin | yc | manual"
         text title
         text company
         text status "applied | external_portal | walkin | failed | ignored"
@@ -366,5 +404,5 @@ stateDiagram-v2
 | POST | `/api/reports/import` | Import legacy JSON run reports |
 
 The MCP server exposes the same capabilities as tools (`start_naukri_apply`, `start_instahyre_apply`,
-`start_linkedin_apply`, `get_bot_status`, `stop_bot_run`, `list_applications`, `send_email_digest`, …);
+`start_linkedin_apply`, `start_yc_apply`, `get_bot_status`, `stop_bot_run`, `list_applications`, `send_email_digest`, …);
 see [MCP_SETUP.md](../MCP_SETUP.md).

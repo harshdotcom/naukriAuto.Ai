@@ -38,6 +38,7 @@ PLATFORMS: dict[str, BotSpec] = {
     "naukri": BotSpec("main.py", "Naukri", supports_dry_run=False, max_cap=500),
     "instahyre": BotSpec("instahyre_bot.py", "Instahyre", supports_dry_run=True),
     "linkedin": BotSpec("linkedin_bot.py", "LinkedIn", supports_dry_run=True, supports_easy_only=True),
+    "yc": BotSpec("yc_bot.py", "YC Work at a Startup", supports_dry_run=True, max_cap=100),
 }
 
 _LOCK = threading.Lock()

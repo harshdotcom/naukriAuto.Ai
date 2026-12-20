@@ -45,6 +45,7 @@ def get_readiness() -> dict[str, Any]:
     resume = _file_has_content(RESUME_PATH)
     prompts = _file_has_content(SYSTEM_PROMPT_PATH) and _file_has_content(HUMAN_PROMPT_PATH)
     smtp = settings.is_set("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
+    yc_urls = settings.get_lines("YC_COMPANIES_URLS")
 
     return {
         "browser": _platform([browser]),
@@ -67,6 +68,13 @@ def get_readiness() -> dict[str, Any]:
             _check("Groq API key", groq, required=False, hint="Needed to answer Easy Apply questions (not for dry runs)"),
             _check("Resume", resume, required=False, hint="Improves Easy Apply answers"),
         ]),
+        "yc": _platform([
+            browser,
+            _check("Companies search URLs", bool(yc_urls) and all(u.startswith("https://www.workatastartup.com/companies") for u in yc_urls),
+                   hint="Settings → YC Work at a Startup"),
+            _check("Groq API key", groq, required=False, hint="Writes a tailored note to founders (otherwise your template is used)"),
+            _check("Resume", resume, required=False, hint="Used to write the note to founders"),
+        ]),
         "email": _platform([
             _check("SMTP host, user & password", smtp, hint="Settings → Email digest"),
         ]),
@@ -85,5 +93,6 @@ def integration_flags() -> dict[str, bool]:
         "naukri_configured": site_ready("naukri"),
         "instahyre_configured": next(c["ok"] for c in r["instahyre"]["checks"] if c["label"].startswith("Instahyre")),
         "linkedin_configured": site_ready("linkedin"),
+        "yc_configured": site_ready("yc"),
         "email_configured": r["email"]["ready"],
     }

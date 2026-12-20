@@ -12,7 +12,7 @@ from app.core.paths import APPLICATIONS_DB_PATH, DATA_DIR, REPORTS_DIR
 DB_PATH = str(APPLICATIONS_DB_PATH)
 
 VALID_STATUSES = {"applied", "external_portal", "walkin", "failed", "ignored"}
-VALID_PLATFORMS = {"naukri", "instahyre", "linkedin", "manual"}
+VALID_PLATFORMS = {"naukri", "instahyre", "linkedin", "yc", "manual"}
 
 _EXTRA_COLUMNS = [
     ("platform", "TEXT NOT NULL DEFAULT 'naukri'"),
@@ -66,6 +66,8 @@ def normalize_job_url(url: str | None, platform: str = "naukri") -> str:
     if cleaned.startswith("/"):
         if platform == "instahyre":
             return f"https://www.instahyre.com{cleaned}"
+        if platform == "yc":
+            return f"https://www.workatastartup.com{cleaned}"
         return f"https://www.naukri.com{cleaned}"
     return cleaned
 
@@ -577,8 +579,8 @@ def get_stats(platform: str | None = None) -> dict[str, Any]:
         plat_rows = conn.execute(
             "SELECT platform, status, COUNT(*) as cnt FROM jobs GROUP BY platform, status"
         ).fetchall()
-        platform_totals: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "manual": 0}
-        platform_applied: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "manual": 0}
+        platform_totals: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "yc": 0, "manual": 0}
+        platform_applied: dict[str, int] = {"naukri": 0, "instahyre": 0, "linkedin": 0, "yc": 0, "manual": 0}
         for pr in plat_rows:
             p_name = pr["platform"] or "naukri"
             platform_totals[p_name] = platform_totals.get(p_name, 0) + pr["cnt"]
@@ -609,6 +611,8 @@ def get_stats(platform: str | None = None) -> dict[str, Any]:
         "instahyre_applied": platform_applied.get("instahyre", 0),
         "linkedin_total": platform_totals.get("linkedin", 0),
         "linkedin_applied": platform_applied.get("linkedin", 0),
+        "yc_total": platform_totals.get("yc", 0),
+        "yc_applied": platform_applied.get("yc", 0),
         "naukri_total": platform_totals.get("naukri", 0),
         "naukri_applied": platform_applied.get("naukri", 0),
         "qa_count": qa_count,

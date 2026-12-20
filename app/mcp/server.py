@@ -133,6 +133,17 @@ def _register_all(server: MCPServer) -> None:
         return _start_if_ready("linkedin", max_applications=max_applications, dry_run=bool(dry_run), easy_only=bool(easy_only))
 
     @server.tool()
+    def start_yc_apply(max_applications: int = 10, dry_run: bool = True) -> dict[str, Any]:
+        """Launch the YC Work at a Startup bot in the background.
+
+        Scans the companies search URL from settings and keeps jobs in the configured locations
+        (default Bengaluru, Gurugram, and Remote open to India). Defaults to dry_run=True (saves matches
+        and the note to founders without applying). Set dry_run=False only when the user explicitly wants
+        to send live applications. The first run waits for the user to sign in in the browser window.
+        """
+        return _start_if_ready("yc", max_applications=max_applications, dry_run=bool(dry_run))
+
+    @server.tool()
     def get_bot_status(run_id: str | None = None, tail_lines: int = 30) -> dict[str, Any]:
         """Inspect active and recent bot runs, including live status and tail of logs."""
         return _get_bot_status(run_id=run_id, tail_lines=max(1, min(int(tail_lines), 200)))
@@ -165,7 +176,7 @@ def _register_all(server: MCPServer) -> None:
 
         Args:
             status: 'all', 'applied', 'pending_portal' (external_portal + walkin), 'external_portal', 'walkin', 'failed', or 'ignored'.
-            platform: 'all', 'naukri', 'instahyre', or 'manual'.
+            platform: 'all', 'naukri', 'instahyre', 'linkedin', 'yc', or 'manual'.
             search: Optional text filter across company, title, recruiter, location, skills, notes, and JD.
             date: Optional YYYY-MM-DD filter.
             limit: Maximum rows returned (1–200, default 50).
