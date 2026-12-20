@@ -90,11 +90,28 @@ p { margin: 0 0 1em; }
   border-bottom: 1px solid var(--rule);
 }
 .nav-inner { display: flex; align-items: center; gap: 32px; height: 64px; }
-.brand { font: 400 22px/1 var(--font-display); text-decoration: none; letter-spacing: -0.01em; }
+.brand { font: 400 22px/1 var(--font-display); text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
 .brand em { color: var(--accent); }
-.nav nav { display: flex; gap: 28px; margin-left: auto; }
-.nav nav a { text-decoration: none; color: var(--ink-muted); font-size: 15px; }
-.nav nav a:hover { color: var(--ink); }
+.nav-links { display: flex; gap: 28px; margin-left: auto; }
+.nav-links a { text-decoration: none; color: var(--ink-muted); font-size: 15px; }
+.nav-links a:hover { color: var(--ink); }
+
+/* Mobile menu (shown below 760px) */
+.menu-btn { display: none; position: relative; width: 44px; height: 44px; margin-right: -10px; background: none; border: 0; cursor: pointer; }
+.menu-btn span, .menu-btn span::before, .menu-btn span::after {
+  position: absolute; left: 12px; width: 20px; height: 1.5px; background: var(--ink); content: "";
+  transition: transform 0.3s var(--ease), opacity 0.2s;
+}
+.menu-btn span { top: 21px; }
+.menu-btn span::before { left: 0; top: -6px; }
+.menu-btn span::after { left: 0; top: 6px; }
+.menu-btn[aria-expanded="true"] span { background: transparent; }
+.menu-btn[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] span::after { transform: translateY(-6px) rotate(-45deg); }
+.mobile-nav { border-top: 1px solid var(--rule); padding: 6px var(--gutter) 14px; }
+.mobile-nav[hidden] { display: none; }
+.mobile-nav a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); text-decoration: none; font: 400 22px/1 var(--font-display); }
+.mobile-nav a:last-child { border-bottom: 0; }
 
 /* ---------------------------------------------------------------- hero */
 .hero { padding: clamp(56px, 8vw, 104px) 0 0; overflow: hidden; }
@@ -106,7 +123,7 @@ p { margin: 0 0 1em; }
 .hero-facts b { font: 400 28px/1 var(--font-display); color: var(--ink); margin-right: 8px; vertical-align: -3px; }
 .hero-shot { margin-top: 56px; margin-bottom: 0; }
 .hero-shot .frame { transform-origin: 50% 0; }
-.hero-shot figcaption, .shot-caption { margin-top: 14px; color: var(--ink-subtle); font-size: 14px; }
+.hero-shot figcaption { margin-top: 14px; color: var(--ink-subtle); font-size: 14px; }
 
 .frame { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
 .frame-bar { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; background: var(--bg-mid); border-bottom: 1px solid var(--rule); }
@@ -392,6 +409,7 @@ section { scroll-margin-top: 64px; }
 
 /* ---------------------------------------------------------------- screens */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px 26px; border-bottom: 1px solid var(--rule); margin-bottom: 28px; }
+.tabs button { white-space: nowrap; flex: none; }
 .tabs button {
   background: none; border: 0; padding: 12px 0; margin-bottom: -1px; cursor: pointer;
   font: 500 15px var(--font-sans); color: var(--ink-subtle); border-bottom: 2px solid transparent;
@@ -406,6 +424,8 @@ section { scroll-margin-top: 64px; }
   opacity: 0; transform: scale(1.015); transition: opacity 0.5s, transform 0.8s var(--ease);
 }
 .shot-viewport img.is-active { opacity: 1; transform: none; }
+.shot-panel figcaption { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; color: var(--ink-subtle); font-size: 14px; }
+.shot-full { color: var(--ink-muted); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- features */
 .feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); }
@@ -465,8 +485,17 @@ details p { color: var(--ink-muted); padding-right: 40px; }
 }
 @media (max-width: 760px) {
   body { font-size: 16px; }
-  .nav nav { display: none; }
+  .nav-inner { gap: 12px; }
+  .nav-links { display: none; }
   .nav-inner .btn { margin-left: auto; }
+  .menu-btn { display: block; }
+  .brand { font-size: 20px; }
+  /* Screens: one scrollable row of tabs; crop screenshots to a readable size */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .shot-viewport { aspect-ratio: 4 / 5; }
+  .shot-viewport img { object-position: left top; }
+  .hero-facts { gap: 12px 28px; }
   .apply-stage { grid-template-columns: 1fr 1fr; }
   .ap-control { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .ap-control .label { grid-column: 1 / -1; margin-bottom: 0; }
@@ -486,8 +515,29 @@ details p { color: var(--ink-muted); padding-right: 40px; }
 }
 @media (max-width: 520px) {
   .apply-stage { grid-template-columns: 1fr; }
-  .ap-control { grid-template-columns: repeat(3, 1fr); }
+  /* Bots become compact one-line rows */
+  .ap-control { grid-template-columns: 1fr; gap: 6px; }
+  .ap-bot { grid-template-columns: auto 1fr auto; grid-template-rows: auto; padding: 9px 12px; }
+  .ap-bot .ap-state { grid-column: 3; grid-row: 1; }
   .ap-cards { min-height: 220px; }
+  .ap-rows { height: 150px; }
+  .nav-inner .btn-sm { padding: 9px 12px; }
+}
+@media (max-width: 360px) {
+  .brand em { display: none; }
+}
+
+/* Touch screens: every control at least 44px tall */
+@media (max-width: 760px), (pointer: coarse) {
+  .btn-sm { min-height: 44px; }
+  .brand, .nav-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .brand { gap: 0.25em; }
+  .demo-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border-bottom: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--ink-faint); }
+  .copy { min-height: 44px; min-width: 64px; top: 6px; right: 6px; }
+  .code pre { padding-top: 58px; }
+  .tabs button { min-height: 44px; }
+  .shot-full { display: inline-flex; align-items: center; min-height: 44px; }
+  .footer a { display: inline-flex; min-height: 44px; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

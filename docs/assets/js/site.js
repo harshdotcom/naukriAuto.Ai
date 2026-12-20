@@ -525,6 +525,7 @@
   const panel = $("#panel-shots");
   const shots = $$(".shot-viewport img");
   const caption = $(".shot-caption");
+  const fullSize = $(".shot-full");
   function selectTab(tab, focus = false) {
     tabs.forEach((t) => {
       const on = t === tab;
@@ -533,6 +534,9 @@
     });
     shots.forEach((img) => img.classList.toggle("is-active", img.dataset.shot === tab.dataset.shot));
     caption.textContent = SHOT_CAPTIONS[tab.dataset.shot];
+    const active = shots.find((img) => img.dataset.shot === tab.dataset.shot);
+    if (active) fullSize.href = active.getAttribute("src");
+    tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
     panel.setAttribute("aria-labelledby", tab.id);
     if (focus) tab.focus();
   }
@@ -549,6 +553,21 @@
       }
     });
   });
+
+  /* ------------------------------------------------------------ mobile menu */
+  const menuBtn = $(".menu-btn");
+  const mobileNav = $("#mobile-nav");
+  function setMenu(open) {
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    mobileNav.hidden = !open;
+  }
+  menuBtn.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
+  $$("a", mobileNav).forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !mobileNav.hidden) { setMenu(false); menuBtn.focus(); }
+  });
+  window.matchMedia("(min-width: 761px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
 
   /* ------------------------------------------------------------ copy buttons */
   $$(".copy").forEach((btn) => {

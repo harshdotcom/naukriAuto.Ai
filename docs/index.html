@@ -6,6 +6,7 @@
   <title>AutoAI Job Tracker — your job hunt, on autopilot</title>
   <meta name="description" content="AutoAI Job Tracker applies to jobs on Naukri, Instahyre and LinkedIn for you, answers recruiter questions from your resume, and keeps every application in one private ledger on your own computer." />
   <meta name="theme-color" content="#f3f2ee" />
+  <meta name="apple-mobile-web-app-title" content="AutoAI" />
   <link rel="canonical" href="https://harshdotcom.github.io/naukriAuto.Ai/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="AutoAI Job Tracker — your job hunt, on autopilot" />
@@ -14,6 +15,10 @@
   <meta property="og:image" content="https://harshdotcom.github.io/naukriAuto.Ai/assets/img/hero.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="icon" href="assets/img/favicon-16.png" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
   <link rel="preconnect" href="https://api.fontshare.com" />
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
   <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,401&f[]=switzer@400,500,600&display=swap" rel="stylesheet" />
@@ -25,7 +30,7 @@
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="AutoAI Job Tracker home">AutoAI <em>Job Tracker</em></a>
-      <nav aria-label="Primary">
+      <nav class="nav-links" aria-label="Primary">
         <a href="#how">How it works</a>
         <a href="#screens">Screens</a>
         <a href="#features">Features</a>
@@ -35,7 +40,17 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         GitHub
       </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <span aria-hidden="true"></span>
+      </button>
     </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+      <a href="#how">How it works</a>
+      <a href="#screens">Screens</a>
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="https://github.com/harshdotcom/naukriAuto.Ai">GitHub ↗</a>
+    </nav>
   </header>
 
   <main id="main">
@@ -231,7 +246,7 @@
               <img data-shot="dark" src="assets/img/hero-dark.png" width="2880" height="1800" loading="lazy" alt="The Applications view in dark mode." />
             </div>
           </div>
-          <figcaption class="shot-caption">Start, stop and watch every bot, with a live log and a setup checklist for each one.</figcaption>
+          <figcaption><span class="shot-caption">Start, stop and watch every bot, with a live log and a setup checklist for each one.</span> <a class="shot-full" href="assets/img/control-center.png" target="_blank" rel="noopener">Open full size ↗</a></figcaption>
         </figure>
       </div>
     </section>
