@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoAI Job Tracker — your job hunt, on autopilot</title>
+  <meta name="description" content="AutoAI Job Tracker applies to jobs on Naukri, Instahyre and LinkedIn for you, answers recruiter questions from your resume, and keeps every application in one private ledger on your own computer." />
+  <meta name="theme-color" content="#f3f2ee" />
+  <link rel="canonical" href="https://harshdotcom.github.io/naukriAuto.Ai/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AutoAI Job Tracker — your job hunt, on autopilot" />
+  <meta property="og:description" content="Applies on Naukri, Instahyre and LinkedIn, answers recruiter questions from your resume, and tracks everything locally." />
+  <meta property="og:url" content="https://harshdotcom.github.io/naukriAuto.Ai/" />
+  <meta property="og:image" content="https://harshdotcom.github.io/naukriAuto.Ai/assets/img/hero.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,401&f[]=switzer@400,500,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="AutoAI Job Tracker home">AutoAI <em>Job Tracker</em></a>
+      <nav aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#screens">Screens</a>
+        <a href="#features">Features</a>
+        <a href="#setup">Setup</a>
+      </nav>
+      <a class="btn btn-ink btn-sm" href="https://github.com/harshdotcom/naukriAuto.Ai">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ Hero -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow reveal">Naukri · Instahyre · LinkedIn</p>
+        <h1 class="reveal">Your job hunt,<br /><em>on autopilot.</em></h1>
+        <p class="lede reveal">AutoAI applies to matching jobs for you, answers recruiter questions from your resume, and keeps every application in one private ledger, all running on your own computer.</p>
+        <div class="hero-cta reveal">
+          <a class="btn btn-ink" href="#setup">Set it up in 5 minutes</a>
+          <a class="btn btn-line" href="#how">Watch it work <span aria-hidden="true">↓</span></a>
+        </div>
+        <ul class="hero-facts reveal" aria-label="Highlights">
+          <li><b>3</b> job boards, one dashboard</li>
+          <li><b>1</b> ledger for every application</li>
+          <li><b>0</b> servers: it runs on your computer</li>
+        </ul>
+      </div>
+      <figure class="wrap hero-shot reveal">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8787</span></div>
+          <img src="assets/img/hero.png" width="2880" height="1800" alt="AutoAI dashboard: the Control Center shows Naukri and Instahyre ready and a LinkedIn run in progress, with 53 jobs applied and 14 waiting on company portals." fetchpriority="high" />
+        </div>
+        <figcaption>The Control Center, with a LinkedIn run in progress. Screenshots use a sample profile.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============================================================ How it works: 3 animations -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">From <em>forty open tabs</em> to one Start button.</h2>
+          <p>A job seeker spends hours a week on the same loop: search, open, fill, submit, forget where you applied. AutoAI runs that loop for you.</p>
+        </header>
+
+        <!-- 01 Apply -->
+        <article class="demo" data-demo="apply" aria-labelledby="d1-title">
+          <div class="demo-copy">
+            <p class="step">01 — Apply</p>
+            <h3 id="d1-title">Three job boards. <em>One click each.</em></h3>
+            <p>Press Start and AutoAI signs in to Naukri, Instahyre and LinkedIn in a real Chrome window, picks roles that match, and applies while you do anything else.</p>
+            <p>Some jobs only accept applications on the company's own site. AutoAI saves those with the direct link instead of skipping them.</p>
+            <button class="demo-toggle" type="button" aria-pressed="false">Pause animation</button>
+          </div>
+          <div class="stage apply-stage" role="img" aria-label="Animation: three bots start, job cards stream in and are applied or saved for the company portal, and the ledger counts 27 applied, 4 needing the portal, and about 3 hours saved.">
+            <div class="ap-control" aria-hidden="true">
+              <p class="label">Control Center</p>
+              <div class="ap-bot" data-bot="naukri"><i class="spine naukri"></i><span class="ap-name">Naukri</span><span class="ap-state">Ready</span><span class="ap-start">Start</span></div>
+              <div class="ap-bot" data-bot="instahyre"><i class="spine instahyre"></i><span class="ap-name">Instahyre</span><span class="ap-state">Ready</span><span class="ap-start">Start</span></div>
+              <div class="ap-bot" data-bot="linkedin"><i class="spine linkedin"></i><span class="ap-name">LinkedIn</span><span class="ap-state">Ready</span><span class="ap-start">Start</span></div>
+            </div>
+            <div class="ap-feed" aria-hidden="true">
+              <p class="label">Live run <span class="ap-live"></span></p>
+              <div class="ap-cards"></div>
+              <p class="ap-ff">Fast-forward · rest of the run</p>
+            </div>
+            <div class="ap-ledger" aria-hidden="true">
+              <p class="label">Your ledger</p>
+              <div class="ap-stats">
+                <div class="ok"><b class="ap-applied">0</b><span>Applied</span></div>
+                <div class="warn"><b class="ap-portal">0</b><span>Needs portal</span></div>
+              </div>
+              <ol class="ap-rows"></ol>
+              <div class="ap-saved"><span>Time saved*</span><b class="ap-time">0 min</b></div>
+            </div>
+            <div class="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 2l16 10.5-7 1.6 4.2 7.4-3 1.6-4.2-7.4L4 21z" /></svg></div>
+          </div>
+          <p class="demo-note">* Assuming about 6 minutes to find, fill and submit one application by hand.</p>
+        </article>
+
+        <!-- 02 Answer -->
+        <article class="demo demo-flip" data-demo="answer" aria-labelledby="d2-title">
+          <div class="demo-copy">
+            <p class="step">02 — Answer</p>
+            <h3 id="d2-title">Recruiter questions, <em>answered from your resume.</em></h3>
+            <p>Questions like "Years of experience with Python?", "Notice period?" and "Expected CTC?" are answered by AI from your resume and your own rules.</p>
+            <p>Every answer is remembered, so the next form is filled instantly and stays consistent. You can review each one in the Q&amp;A log.</p>
+            <button class="demo-toggle" type="button" aria-pressed="false">Pause animation</button>
+          </div>
+          <div class="stage answer-stage" role="img" aria-label="Animation: an Easy Apply questionnaire is filled in. Python experience and Kafka come from highlighted resume lines, notice period and expected CTC come from saved answers, and the application is submitted.">
+            <div class="an-resume" aria-hidden="true">
+              <p class="label">Your resume</p>
+              <p class="an-line" data-k="py">Backend engineer with <span class="hl">2.5 years</span> of experience building <span class="hl">Python</span> and Go services.</p>
+              <p class="an-line" data-k="kafka">Built payment reconciliation processing 2M events/day (Python, <span class="hl">Kafka</span>).</p>
+              <p class="an-line">Cut p95 API latency by 40% with Redis caching.</p>
+              <p class="label an-mem-label">Saved answers</p>
+              <p class="an-line an-mem" data-k="notice">Notice period → <span class="hl">30 days</span></p>
+              <p class="an-line an-mem" data-k="ctc">Expected CTC → <span class="hl">18 LPA</span></p>
+            </div>
+            <div class="an-form" aria-hidden="true">
+              <div class="an-head">
+                <i class="spine linkedin"></i>
+                <div><b>Backend Engineer · Lumen Pay</b><span>Easy Apply · Additional questions</span></div>
+              </div>
+              <div class="an-q" data-k="py">
+                <span class="an-label">How many years of experience do you have with Python?</span>
+                <span class="an-field"><span class="an-val"></span><i class="caret"></i></span>
+                <span class="an-src"></span>
+              </div>
+              <div class="an-q" data-k="kafka">
+                <span class="an-label">Have you worked with Kafka in production?</span>
+                <span class="an-radios"><span class="radio" data-v="Yes">Yes</span><span class="radio" data-v="No">No</span></span>
+                <span class="an-src"></span>
+              </div>
+              <div class="an-q" data-k="notice">
+                <span class="an-label">Notice period</span>
+                <span class="an-field an-select"><span class="an-val an-placeholder">Select an option</span><i class="chev">▾</i></span>
+                <span class="an-src"></span>
+              </div>
+              <div class="an-q" data-k="ctc">
+                <span class="an-label">Expected CTC (in LPA)</span>
+                <span class="an-field"><span class="an-val"></span><i class="caret"></i></span>
+                <span class="an-src"></span>
+              </div>
+              <div class="an-foot">
+                <span class="an-progress"><b class="an-count">0</b> of 4 answered</span>
+                <span class="an-submit">Submit application</span>
+              </div>
+              <div class="an-sent"><span>✓</span> Application sent<small>Answers saved to your Q&amp;A log</small></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 03 Track -->
+        <article class="demo" data-demo="track" aria-labelledby="d3-title">
+          <div class="demo-copy">
+            <p class="step">03 — Track</p>
+            <h3 id="d3-title">Wake up to a ledger, <em>not a mess of tabs.</em></h3>
+            <p>Every application goes into one local tracker, with a calendar that shows each day's results.</p>
+            <p>After a run, a digest email lists what was sent and the few jobs that still need your click, with a CSV attached.</p>
+            <button class="demo-toggle" type="button" aria-pressed="false">Pause animation</button>
+          </div>
+          <div class="stage track-stage" role="img" aria-label="Animation: December's calendar fills day by day up to 53 applications, then a digest email arrives showing 7 applied today and 2 jobs that need a click on the company site.">
+            <div class="tr-cal" aria-hidden="true">
+              <div class="tr-cal-head"><p class="label">December 2026</p><p class="tr-total"><b>0</b> applied</p></div>
+              <div class="tr-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div class="tr-grid"></div>
+              <div class="tr-legend"><span class="ok">Applied</span><span class="warn">Needs portal</span></div>
+            </div>
+            <div class="tr-mail" aria-hidden="true">
+              <div class="tr-toast">
+                <span class="tr-ico">✉</span>
+                <div><b>AutoAI digest</b><span>7 applied · 2 need your click</span></div>
+                <time>now</time>
+              </div>
+              <div class="tr-digest">
+                <div class="tr-dg-head"><b>AutoAI Job Tracker — Daily Digest</b><span>Naukri + Instahyre + LinkedIn · 20 Dec</span></div>
+                <div class="tr-dg-stats">
+                  <div class="ok"><b>0</b><span>Applied today</span></div>
+                  <div class="warn"><b>0</b><span>Apply on portal</span></div>
+                  <div class="bad"><b>0</b><span>Failed</span></div>
+                </div>
+                <p class="tr-dg-title">Needs your click</p>
+                <div class="tr-dg-row"><div><b>SDE 2 — Infrastructure</b><span>Halcyon Cloud · LinkedIn</span></div><span class="tr-open">Open job</span></div>
+                <div class="tr-dg-row"><div><b>Python Developer</b><span>Kestrel AI · Naukri</span></div><span class="tr-open">Open job</span></div>
+                <p class="tr-dg-csv">📎 job_tracker_digest_2026-12-20.csv</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ Screens -->
+    <section class="screens" id="screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">Screens</p>
+          <h2 id="screens-title">Everything runs from <em>one dashboard.</em></h2>
+          <p>No terminal after the first start. Set up accounts, edit your resume, run the bots and review every application in the browser.</p>
+        </header>
+        <div class="tabs" role="tablist" aria-label="Dashboard screens">
+          <button role="tab" id="tab-control" aria-controls="panel-shots" aria-selected="true" data-shot="control">Control Center</button>
+          <button role="tab" id="tab-apps" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="apps">Applications</button>
+          <button role="tab" id="tab-cal" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="cal">Calendar</button>
+          <button role="tab" id="tab-qa" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="qa">Q&amp;A log</button>
+          <button role="tab" id="tab-mail" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="mail">Email digest</button>
+          <button role="tab" id="tab-settings" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="settings">Settings</button>
+          <button role="tab" id="tab-dark" aria-controls="panel-shots" aria-selected="false" tabindex="-1" data-shot="dark">Dark mode</button>
+        </div>
+        <figure class="shot-panel" id="panel-shots" role="tabpanel" aria-labelledby="tab-control" tabindex="0">
+          <div class="frame">
+            <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8787</span></div>
+            <div class="shot-viewport">
+              <img class="is-active" data-shot="control" src="assets/img/control-center.png" width="2496" height="2234" loading="lazy" alt="Control Center: setup checklists for each bot, start and dry-run options, a list of recent runs and a live console log of a LinkedIn run." />
+              <img data-shot="apps" src="assets/img/applications.png" width="2496" height="1696" loading="lazy" alt="Applications: every tracked job with company, role, source, location, match score, recruiter contact, status and actions." />
+              <img data-shot="cal" src="assets/img/calendar.png" width="2496" height="1856" loading="lazy" alt="Calendar: December with applied, needs-portal and failed counts for each day, plus monthly totals." />
+              <img data-shot="qa" src="assets/img/qa-log.png" width="2496" height="1576" loading="lazy" alt="Q&amp;A log: every recruiter question answered automatically, with the options offered and the answer given." />
+              <img data-shot="mail" src="assets/img/email-digest.png" width="2496" height="1514" loading="lazy" alt="Email digest: send settings next to a preview of the daily digest with counts and jobs that need manual apply." />
+              <img data-shot="settings" src="assets/img/settings.png" width="2496" height="1498" loading="lazy" alt="Settings: LinkedIn section with email, saved password, job search URL, phone, location, limits and connection-note options." />
+              <img data-shot="dark" src="assets/img/hero-dark.png" width="2880" height="1800" loading="lazy" alt="The Applications view in dark mode." />
+            </div>
+          </div>
+          <figcaption class="shot-caption">Start, stop and watch every bot, with a live log and a setup checklist for each one.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ Features -->
+    <section class="features" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">Features</p>
+          <h2 id="features-title">Built for the <em>daily grind</em> of a job search.</h2>
+        </header>
+        <div class="feature-grid">
+          <article><span class="num">01</span><h3>Three boards, one place</h3><p>Naukri recommended jobs, Instahyre opportunities and LinkedIn searches, all tracked in a single ledger.</p></article>
+          <article><span class="num">02</span><h3>AI that knows your resume</h3><p>Groq-powered answers follow your rules, and a local memory makes repeat questions instant and consistent.</p></article>
+          <article><span class="num">03</span><h3>No job left behind</h3><p>Company-site and walk-in jobs are saved as "Needs portal" with the direct link and any hiring-team contact.</p></article>
+          <article><span class="num">04</span><h3>Real Chrome, real sessions</h3><p>Runs in Google Chrome with saved sign-ins, or in your everyday Chrome through the AutoAI Bridge extension.</p></article>
+          <article><span class="num">05</span><h3>Dry runs first</h3><p>Instahyre and LinkedIn can save matching jobs without applying, so you can check the results before going live.</p></article>
+          <article><span class="num">06</span><h3>Calendar &amp; digest</h3><p>See each day's results at a glance, and get an email with an attached CSV after every run.</p></article>
+          <article><span class="num">07</span><h3>Private by design</h3><p>Accounts, resume and history stay in local files and SQLite. Passwords can't be read back from the browser.</p></article>
+          <article><span class="num">08</span><h3>Talk to it from Claude</h3><p>An optional MCP server lets an AI assistant start runs, check status and read your tracker.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Privacy band -->
+    <section class="band" aria-labelledby="band-title">
+      <div class="wrap band-inner">
+        <h2 id="band-title">Your job search is <em>yours.</em></h2>
+        <div>
+          <p>AutoAI is not a hosted service. It runs on your computer, saves your passwords in a local <code>.env</code> file, and keeps your history in a local database.</p>
+          <p class="muted">Only the recruiter question and your resume are sent to Groq to draft an answer. Digest emails go out through your own SMTP account.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Setup -->
+    <section class="setup" id="setup" aria-labelledby="setup-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">Setup</p>
+          <h2 id="setup-title">Running in <em>about five minutes.</em></h2>
+          <p>You need Python 3.11, Google Chrome and a free Groq API key.</p>
+        </header>
+        <ol class="steps">
+          <li>
+            <h3>Install</h3>
+            <div class="code">
+              <button class="copy" type="button" data-copy="install">Copy</button>
+<pre id="install"><code>git clone https://github.com/harshdotcom/naukriAuto.Ai.git
+cd naukriAuto.Ai
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt</code></pre>
+            </div>
+          </li>
+          <li>
+            <h3>Open the dashboard</h3>
+            <div class="code">
+              <button class="copy" type="button" data-copy="run">Copy</button>
+<pre id="run"><code>python dashboard.py</code></pre>
+            </div>
+            <p>Then open <code>http://127.0.0.1:8787</code> in your browser.</p>
+          </li>
+          <li>
+            <h3>Fill in Settings</h3>
+            <p>Paste your resume, add your Groq key and your job-site accounts. Every bot card turns green when it's ready.</p>
+          </li>
+          <li>
+            <h3>Press Start</h3>
+            <p>Begin with a dry run on Instahyre or LinkedIn, check the results, then go live.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================ FAQ -->
+    <section class="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-inner">
+        <h2 id="faq-title">Questions</h2>
+        <div>
+          <details>
+            <summary>Will it apply to jobs I don't want?</summary>
+            <p>You choose the searches and limits: a LinkedIn search URL, a maximum experience for Naukri, and a cap on applications per run. Dry runs on Instahyre and LinkedIn save matches without applying.</p>
+          </details>
+          <details>
+            <summary>Which browser does it use?</summary>
+            <p>Google Chrome by default, with a separate AutoAI profile per site so you sign in once. You can also use your everyday Chrome through the AutoAI Bridge extension, or Playwright's bundled Chromium.</p>
+          </details>
+          <details>
+            <summary>What happens with jobs that need the company website?</summary>
+            <p>They're saved as "Needs portal" with the direct link (and the hiring-team contact when there is one), and they show up in your digest so you can apply in a minute.</p>
+          </details>
+          <details>
+            <summary>Is automating applications allowed?</summary>
+            <p>Job sites restrict automated use; LinkedIn's User Agreement, for example, prohibits bots. Use only your own accounts, keep limits modest, review AI answers, and decide whether that risk is acceptable for you.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ CTA -->
+    <section class="cta">
+      <div class="wrap">
+        <h2>Spend your time on <em>interviews</em>,<br />not application forms.</h2>
+        <div class="hero-cta">
+          <a class="btn btn-ink" href="https://github.com/harshdotcom/naukriAuto.Ai">Get it on GitHub</a>
+          <a class="btn btn-line" href="https://github.com/harshdotcom/naukriAuto.Ai/blob/main/docs/ARCHITECTURE.md">Read the architecture</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>AutoAI Job Tracker. Built with Python, Playwright and Groq.</p>
+      <p class="muted">Not affiliated with Naukri, Instahyre or LinkedIn. Company names in the screenshots and animations are fictional.</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/site.js" defer></script>
+</body>
+</html>
