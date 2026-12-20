@@ -14,6 +14,10 @@ const BOT_INFO = {
     blurb: "Easy Apply with AI-filled forms, and curates company-site jobs with hiring-team contacts.",
     liveWarning: "This submits real Easy Apply applications on LinkedIn.",
   },
+  yc: {
+    blurb: "Scans YC startups on Work at a Startup, keeps Bengaluru, Gurugram and India-friendly remote roles, and applies with a short AI-written note to the founders. Sign in once in the bot's window.",
+    liveWarning: "This sends real applications (with a note to the founders) on Work at a Startup. Jobs with extra questions are saved for you to finish.",
+  },
 };
 
 const SETTINGS_SECTION_BY_HINT = {
@@ -22,6 +26,7 @@ const SETTINGS_SECTION_BY_HINT = {
   Naukri: "naukri",
   Instahyre: "instahyre",
   LinkedIn: "linkedin",
+  "YC Work at a Startup": "yc",
   Profile: "profile",
   "Email digest": "email",
 };
@@ -35,6 +40,7 @@ const control = {
     naukri: { max: "", dry_run: false, easy_only: false },
     instahyre: { max: "", dry_run: true, easy_only: false },
     linkedin: { max: "", dry_run: true, easy_only: false },
+    yc: { max: "", dry_run: true, easy_only: false },
   },
   pollTimer: null,
   busy: new Set(),

@@ -36,6 +36,7 @@ const PLATFORM_LABELS = {
   naukri: "Naukri",
   instahyre: "Instahyre",
   linkedin: "LinkedIn",
+  yc: "YC Startups",
   manual: "Manual",
 };
 
@@ -178,6 +179,7 @@ async function loadIntegrations() {
       { label: "Naukri", ok: integ.naukri_configured, section: "naukri" },
       { label: "Instahyre", ok: integ.instahyre_configured, section: "instahyre" },
       { label: "LinkedIn", ok: integ.linkedin_configured, section: "linkedin" },
+      { label: "YC", ok: integ.yc_configured, section: "yc" },
       { label: "Email", ok: integ.email_configured, section: "email" },
     ];
     document.getElementById("integrationDots").innerHTML = items
@@ -205,7 +207,7 @@ function renderOverviewSummary(stats) {
     } else {
       const sourceLabel =
         state.platform === "all"
-          ? "across Naukri, Instahyre, and LinkedIn"
+          ? "across Naukri, Instahyre, LinkedIn, and YC"
           : `on ${PLATFORM_LABELS[state.platform] || state.platform}`;
       const parts = [
         `<strong>${total}</strong> ${total === 1 ? "job" : "jobs"} tracked ${sourceLabel}`,
@@ -274,11 +276,12 @@ async function loadStats() {
 
   // Source totals
   const totals = stats.platform_totals || {};
-  const grandTotal = (totals.naukri || 0) + (totals.instahyre || 0) + (totals.linkedin || 0) + (totals.manual || 0);
+  const grandTotal = (totals.naukri || 0) + (totals.instahyre || 0) + (totals.linkedin || 0) + (totals.yc || 0) + (totals.manual || 0);
   setCountEl("platCountAll", grandTotal);
   setCountEl("platCountNaukri", totals.naukri || 0);
   setCountEl("platCountInstahyre", totals.instahyre || 0);
   setCountEl("platCountLinkedin", totals.linkedin || 0);
+  setCountEl("platCountYc", totals.yc || 0);
 
   updateResultsCount();
 }

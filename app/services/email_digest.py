@@ -41,7 +41,8 @@ def build_digest_content(
     data = get_daily_digest_data(target_date, platform=platform)
     day = data["date"]
     plat = data.get("platform", "all")
-    plat_label = {"naukri": "Naukri", "instahyre": "Instahyre", "linkedin": "LinkedIn"}.get(plat, "Naukri + Instahyre + LinkedIn")
+    plat_label = {"naukri": "Naukri", "instahyre": "Instahyre", "linkedin": "LinkedIn", "yc": "YC Work at a Startup"}.get(
+        plat, "Naukri + Instahyre + LinkedIn + YC")
     applied = data["applied_today"]
     pending = data["pending_external"]
     failed = data["failed_today"]
@@ -117,9 +118,9 @@ def build_digest_content(
         rows = []
         for job in items:
             p_key = (job.get("platform") or "naukri").lower()
-            p_bg = "#ccfbf1" if p_key == "instahyre" else ("#e0f2fe" if p_key == "linkedin" else "#dbeafe")
-            p_fg = "#0f766e" if p_key == "instahyre" else ("#0369a1" if p_key == "linkedin" else "#1d4ed8")
-            p_text = {"instahyre": "Instahyre", "linkedin": "LinkedIn", "manual": "Manual"}.get(p_key, "Naukri")
+            p_bg, p_fg = {"instahyre": ("#ccfbf1", "#0f766e"), "linkedin": ("#e0f2fe", "#0369a1"),
+                          "yc": ("#ffedd5", "#c2410c")}.get(p_key, ("#dbeafe", "#1d4ed8"))
+            p_text = {"instahyre": "Instahyre", "linkedin": "LinkedIn", "yc": "YC", "manual": "Manual"}.get(p_key, "Naukri")
             plat_badge = f'<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;background:{p_bg};color:{p_fg};margin-right:6px;">{p_text}</span>'
 
             title = html.escape(job.get("title") or "Unknown")
@@ -235,7 +236,7 @@ def build_digest_content(
       </table>
 
       <p style="margin:0;font-size:12px;color:#64748b;text-align:center;">
-        Manage all Naukri, Instahyre &amp; LinkedIn applications at <a href="{safe_dash}" style="color:#2563eb;text-decoration:none;font-weight:600;">{safe_dash}</a>
+        Manage all Naukri, Instahyre, LinkedIn &amp; YC applications at <a href="{safe_dash}" style="color:#2563eb;text-decoration:none;font-weight:600;">{safe_dash}</a>
       </p>
     </div>
   </div>

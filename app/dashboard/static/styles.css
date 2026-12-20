@@ -40,6 +40,7 @@
   --cloth-naukri:    #36495c;
   --cloth-instahyre: #285450;
   --cloth-linkedin:  #1d5a8a;
+  --cloth-yc:        #a8501f;
   --cloth-manual:    #737067;
 
   --radius-sm:    3px;
@@ -87,6 +88,7 @@
   --cloth-naukri:    #7c98b3;
   --cloth-instahyre: #63a49e;
   --cloth-linkedin:  #6aa9dc;
+  --cloth-yc:        #e3925f;
   --cloth-manual:    #99958b;
 
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.56);
@@ -576,6 +578,7 @@ kbd {
 .tick-naukri    { background: var(--cloth-naukri); }
 .tick-instahyre { background: var(--cloth-instahyre); }
 .tick-linkedin  { background: var(--cloth-linkedin); }
+.tick-yc        { background: var(--cloth-yc); }
 .tick-manual    { background: var(--cloth-manual); }
 
 /* Quiet status dot */
@@ -1034,6 +1037,7 @@ kbd {
 .plat-naukri::before    { background: var(--cloth-naukri); }
 .plat-instahyre::before { background: var(--cloth-instahyre); }
 .plat-linkedin::before  { background: var(--cloth-linkedin); }
+.plat-yc::before        { background: var(--cloth-yc); }
 .plat-manual::before    { background: var(--cloth-manual); }
 
 .job-title {
@@ -2017,7 +2021,11 @@ input:disabled {
     padding: 8px 0 10px;
     border-top: 1px solid var(--rule);
     width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .platform-switcher::-webkit-scrollbar { display: none; }
+  .plat-btn { flex: none; white-space: nowrap; }
   .cal-month-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

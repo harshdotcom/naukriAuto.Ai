@@ -8,7 +8,8 @@ const SECTION_NOTES = {
   ai: "Groq answers recruiter questionnaires from your resume. Create a key at console.groq.com.",
   naukri: "Used to sign in to Naukri. The bot applies to recommended jobs in batches of five.",
   instahyre: "Optional — leave the credentials blank and sign in yourself in the bot's browser window.",
-  linkedin: "Your LinkedIn session is kept in data/linkedin_session, so you normally sign in only once.",
+  linkedin: "Your LinkedIn sign-in is kept in the bot's browser profile (or your own Chrome in extension mode), so you normally sign in only once.",
+  yc: "No password needed: on the first run the bot opens YC's sign-in page in its browser window. Enter your email, then open the sign-in link YC emails you in that same window (paste it into its address bar). The session is kept for next time.",
   email: "For Gmail, use an App Password (Google Account → Security → App passwords), not your normal password.",
   server: "Used by the MCP server and for links inside digest emails.",
 };
@@ -52,6 +53,7 @@ function sectionReadiness(key) {
     case "naukri": return r.naukri?.checks.find((c) => c.label.startsWith("Naukri"))?.ok;
     case "instahyre": return true;
     case "linkedin": return r.linkedin?.checks.filter((c) => c.required && c.label !== r.browser?.checks[0]?.label).every((c) => c.ok);
+    case "yc": return r.yc?.checks.filter((c) => c.required && c.label !== r.browser?.checks[0]?.label).every((c) => c.ok);
     case "email": return r.email?.ready;
     default: return null;
   }
@@ -97,7 +99,8 @@ function fieldHtml(f) {
         .join("")}</select>`;
       break;
     case "textarea":
-      control = `<textarea id="${id}" data-key="${f.key}" rows="3">${escapeHtml(f.value)}</textarea>`;
+      // Grow to fit the saved value (long URLs wrap), between 3 and 8 rows.
+      control = `<textarea id="${id}" data-key="${f.key}" rows="${Math.min(8, Math.max(3, String(f.value || "").split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 90), 0)))}">${escapeHtml(f.value)}</textarea>`;
       break;
     case "number":
       control = `<input type="number" id="${id}" data-key="${f.key}" value="${escapeHtml(f.value)}"

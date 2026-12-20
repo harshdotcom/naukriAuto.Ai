@@ -1,6 +1,6 @@
-# AutoAI Job Tracker (Naukri + Instahyre + LinkedIn)
+# AutoAI Job Tracker (Naukri + Instahyre + LinkedIn + YC)
 
-**AutoAI Job Tracker** automates job applications on **Naukri.com**, **Instahyre.com**, and **LinkedIn.com** (Easy Apply, integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot)), saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
+**AutoAI Job Tracker** automates job applications on **Naukri.com**, **Instahyre.com**, **LinkedIn.com** (Easy Apply, integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot)), and Y Combinator's **Work at a Startup**, saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
 
 Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib services (`sqlite3`, `http.server`, `smtplib`). All credentials, resume context, and application history stay locally on your machine.
 
@@ -28,16 +28,23 @@ Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib servi
 
 ### LinkedIn Easy Apply Automation
 Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified with the same disk DB, Groq LLM, and email digest:
-- **Persistent browser session**: Stores your login session locally in `data/linkedin_session/` (gitignored) so you don't have to repeat 2FA on every run.
+- **Persistent browser session**: Keeps your sign-in in the bot's local Chrome profile (`data/browser_profiles/`, gitignored), or uses your own Chrome in extension mode, so you don't have to repeat 2FA on every run.
 - **Mixed mode (default: 50 total jobs)**: Automatically removes `f_AL=true` from `LINKEDIN_JOB_LINK` so results include both **Easy Apply** and **external company-website** jobs (pass `--easy-only` to restrict to Easy Apply only).
 - **Curates non-Easy-Apply jobs**: Detects external `Apply` links/buttons, captures and unwraps the direct company career portal URL (when available), and saves them to `data/applications.db` under **Apply on Portal** alongside the LinkedIn link, JD, location, and hiring-team recruiter link.
 - **Dynamic AI form filler**: Reuses the shared Groq client (`app/ai/llm.py`) and your resume to answer Easy Apply text, numeric, dropdown, and radio questions, fills `PHONE_NUMBER` and `LINKEDIN_DEFAULT_LOCATION`, and unchecks `Follow company` before submitting.
 - **Hiring-team extraction & optional outreach**: Captures `"Meet the hiring team"` names and exact LinkedIn `/in/` profile URLs into `data/applications.db`. When `AUTO_CONNECT_HIRING_TEAM="true"`, sends personalized connection requests using `CONNECTION_NOTE_TEMPLATE`.
 
+### YC Work at a Startup
+- **You sign in, once**: YC uses an emailed sign-in link, so there is no password to store. The first run opens YC's sign-in page in the bot's browser window; enter your email, then open the link from the email *in that window* (paste it into its address bar). The session is kept for later runs (in extension mode it's your own Chrome, so the link just works).
+- **Precise location filter**: keeps **Bengaluru**, **Gurugram** and **Remote roles open to India** by default (`YC_LOCATIONS`). Bangalore/Gurgaon spellings match; "Remote (US)" or "Remote (Dallas, TX, US)" are skipped.
+- **Exact job data**: reads YC's own page data (title, location, minimum experience, salary, skills, full JD, founders) instead of scraping text, then filters by title keywords and max experience.
+- **Note to founders**: Groq writes a short, specific note from your resume and the job (facts from your resume only); without a key, your template is used. Dry runs save the note with each job so you can review it.
+- **Safe applying**: submits only when YC's form is exactly a message box and a send button, and confirms it went through. Jobs with extra questions are saved under **Needs Portal** for you to finish.
+
 ### Local Web Dashboard (`dashboard.py`) — the control panel
 - **Control Center**: one card per bot with a setup checklist, run options (max applications, dry run, Easy Apply only), **Start / Stop**, recent runs, and a live colour-coded log. A header pill shows whenever a bot is running.
 - **Settings**: every credential, limit and option from `.env` as a form (passwords are write-only and never sent back to the browser), plus editors for your resume and AI prompts.
-- **Unified platform switcher**: Filter everything across **All Sources**, **Naukri**, **Instahyre**, or **LinkedIn**.
+- **Unified platform switcher**: Filter everything across **All Sources**, **Naukri**, **Instahyre**, **LinkedIn**, or **YC Startups**.
 - **KPI cards & status tabs**: `All Jobs`, `Calendar Funnel`, `Apply on Portal`, `Applied`, `Failed`, `Ignored`, `Q&A Log`, and `Daily Email Digest`.
 - **Calendar Funnel**: Full 7-column monthly grid showing daily applied, still-to-apply portal, and failed counts with progress bars; click any day to inspect companies, mark portal jobs applied, download **Day CSV**, or send **Email Day Digest**.
 - **Recruiter & JD tools**: Direct **LinkedIn ↗** links in the table/calendar, a **View JD** modal (with skills chips, recruiter card, and **Copy JD**), and an **Add / Edit Job** modal.
@@ -122,7 +129,7 @@ Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and go to **Settings**:
 
 1. **Profile & prompts** — paste your plain-text resume (required for AI answers). The system prompt and question template come pre-filled.
 2. **AI engine** — your Groq API key.
-3. **Naukri / Instahyre / LinkedIn** — credentials and per-run limits for the sites you use.
+3. **Naukri / Instahyre / LinkedIn / YC** — credentials, filters and per-run limits for the sites you use.
 4. **Email digest** — optional SMTP settings (see Gmail notes below).
 
 Settings are saved to `.env` (created from scratch if missing; [.env.example](.env.example) lists every key if you prefer editing the file). Each bot card in the **Control Center** shows exactly what is still missing.
@@ -134,7 +141,7 @@ Settings are saved to `.env` (created from scratch if missing; [.env.example](.e
 ### From the dashboard (recommended)
 
 1. Open **Control Center**.
-2. Pick a bot, optionally set **Max applications**, and keep **Dry run** ticked for the first Instahyre/LinkedIn run to review what it finds.
+2. Pick a bot, optionally set **Max applications**, and keep **Dry run** ticked for the first Instahyre/LinkedIn/YC run to review what it finds.
 3. Click **Start** — a Google Chrome window opens (the sites block headless browsers) and the log streams live. Click **Stop** at any time.
 4. Review results under **Applications**, **Calendar** and **Q&A Log**; send or preview the summary under **Email Digest**.
 
@@ -144,6 +151,10 @@ Settings are saved to `.env` (created from scratch if missing; [.env.example](.e
 | `NAUKRI_MAX_EXPERIENCE_YEARS` | 3 | Skip Naukri jobs requiring more experience |
 | `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
 | `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
+| `YC_LOCATIONS` | Bengaluru, Gurugram, Remote | Locations kept on Work at a Startup (Remote only when open to India) |
+| `YC_COMPANIES_URLS` | remote-only + all companies, newest first | Companies searches to scan, one URL per line |
+| `YC_TITLE_KEYWORDS` / `YC_MAX_EXPERIENCE_YEARS` | engineer, developer, … / 3 | Title and experience filters |
+| `YC_MAX_APPS` / `YC_MAX_COMPANIES` | 20 / 150 | Applications and companies scanned per run |
 | `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `extension` = your everyday Chrome via the AutoAI Bridge extension · `chromium` = bundled Chromium |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for questionnaire answers |
 | `SEND_DAILY_EMAIL` | false | Email the digest after every live run |
@@ -156,6 +167,7 @@ The dashboard runs these same scripts; you can also call them directly:
 python main.py [--max 50]                                  # Naukri
 python instahyre_bot.py [--dry-run] [--max 25]             # Instahyre
 python linkedin_bot.py [--dry-run] [--easy-only] [--max 50] # LinkedIn
+python yc_bot.py [--dry-run] [--max 20]                    # YC Work at a Startup
 python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com] [--no-csv]
 ```
 
@@ -182,6 +194,7 @@ See [MCP_SETUP.md](MCP_SETUP.md).
 ├── main.py               # Naukri bot process
 ├── instahyre_bot.py      # Instahyre bot process
 ├── linkedin_bot.py       # LinkedIn bot process
+├── yc_bot.py             # YC Work at a Startup bot process
 ├── mcp_server.py         # optional MCP server
 ├── send_daily_email.py   # one-shot digest (cron-friendly)
 ├── docs/ARCHITECTURE.md  # diagrams, flows, data model, API
@@ -191,7 +204,7 @@ See [MCP_SETUP.md](MCP_SETUP.md).
 │   ├── ai/               # Groq client, answer generation, answer cache
 │   ├── database/         # applications.db: jobs, Q&A, email logs
 │   ├── services/         # bot_manager, readiness, profile, email_digest
-│   ├── platforms/        # naukri/, instahyre/, linkedin/
+│   ├── platforms/        # naukri/, instahyre/, linkedin/, yc/
 │   ├── dashboard/        # HTTP API + static UI
 │   └── mcp/              # MCP tools over the same services
 └── data/                 # resume, prompts, databases, run logs (mostly gitignored)
