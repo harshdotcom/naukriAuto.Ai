@@ -1,215 +1,348 @@
-# AutoAI Job Tracker (Naukri + Instahyre + LinkedIn + YC)
+<div align="center">
 
-**AutoAI Job Tracker** automates job applications on **Naukri.com**, **Instahyre.com**, **LinkedIn.com** (Easy Apply, integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot)), and Y Combinator's **Work at a Startup**, saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
+<img src="docs/assets/img/favicon.svg" width="72" alt="AutoAI logo" />
 
-Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib services (`sqlite3`, `http.server`, `smtplib`). All credentials, resume context, and application history stay locally on your machine.
+# AutoAI Job Tracker
 
-**Everything is operated from the dashboard**: set credentials and limits, edit your resume and prompts, start/stop each bot and watch its live log — no terminal needed after `python dashboard.py`.
+**Your job hunt, on autopilot.**
 
-📐 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system diagram, bot flowcharts, data model and API.
+AutoAI applies to matching jobs on **Naukri**, **Instahyre**, **LinkedIn** and **YC Work at a Startup**,<br />
+answers recruiter questions from your resume, and keeps every application in one private ledger on your own computer.
 
-## Key Capabilities
+[![Landing page](https://img.shields.io/badge/Landing%20page-live-000000?style=for-the-badge&logo=githubpages&logoColor=white)](https://harshdotcom.github.io/naukriAuto.Ai/)
+[![GitHub stars](https://img.shields.io/github/stars/harshdotcom/naukriAuto.Ai?style=for-the-badge&logo=github&label=Stars&color=f5c451)](https://github.com/harshdotcom/naukriAuto.Ai/stargazers)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#-quick-start)
+[![Runs locally](https://img.shields.io/badge/Data-stays%20on%20your%20computer-4ade80?style=for-the-badge)](#-privacy)
 
-### Naukri Automation
-- **Automated bulk apply flow**: Signs in to Naukri, switches across the recommended-jobs tabs (`Applies`, `Handpicked for you`, `Profile`, `Preferences`, `You might like`), selects eligible listings (up to 5 per batch), and clicks `Apply`.
-- **Company-website & walk-in capture**: Passively reads Naukri's `jobapi/v2/search/recom-jobs` metadata (`companyApplyJob`, `walkinJob`, `showMultipleApply`) so jobs without quick-apply checkboxes are saved under **Apply on Portal** with direct links instead of being silently skipped.
-- **External redirect tracking**: Captures newly opened company career portal URLs when an apply redirects externally.
-- **Resume-aware AI questionnaire handling**: Uses Groq via LangChain + local semantic caching (`data/db.json` and `naukri_autoai_memory.db`) to answer recruiter questions automatically.
-- **Per-run reports**: Generates JSON and Excel summaries under `data/reports/` and persists records in real time to `data/applications.db`.
+**[🌐 Landing page](https://harshdotcom.github.io/naukriAuto.Ai/)** · **[⚡ Quick start](#-quick-start)** · **[📸 Screenshots](#-screenshots)** · **[📐 Architecture](docs/ARCHITECTURE.md)** · **[🤖 MCP setup](MCP_SETUP.md)**
 
-### Instahyre Automation
-- **Automated login & apply flow**: Uses verified selectors on `https://www.instahyre.com/login/` (`input#email`, `input#password`, `Log in`), with automatic fallback to manual sign-in in the open browser window if credentials are blank or 2FA/CAPTCHA appears.
-- **Full opportunity scraping**: Opens each opportunity modal (`.candidate-apply-modal .application-modal-wrap`) and combines DOM data with passive Instahyre API metadata to store:
-  - Company, title, and direct Instahyre job URL
-  - Recruiter name & designation (from `.new-posted-by`)
-  - Recruiter LinkedIn link (direct `/in/` link if present, or agency-aware LinkedIn People search link)
-  - Location, experience range, InstaMatch score (`HIGH` / etc.), skill keywords, and full Job Description (JD)
-- **Safe controls**: Supports `--dry-run` (scrape without applying), `--max N` cap, deduplication against `data/applications.db`, and human-like delays.
+<br />
 
-### LinkedIn Easy Apply Automation
-Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified with the same disk DB, Groq LLM, and email digest:
-- **Persistent browser session**: Keeps your sign-in in the bot's local Chrome profile (`data/browser_profiles/`, gitignored), or uses your own Chrome in extension mode, so you don't have to repeat 2FA on every run.
-- **Mixed mode (default: 50 total jobs)**: Automatically removes `f_AL=true` from `LINKEDIN_JOB_LINK` so results include both **Easy Apply** and **external company-website** jobs (pass `--easy-only` to restrict to Easy Apply only).
-- **Curates non-Easy-Apply jobs**: Detects external `Apply` links/buttons, captures and unwraps the direct company career portal URL (when available), and saves them to `data/applications.db` under **Apply on Portal** alongside the LinkedIn link, JD, location, and hiring-team recruiter link.
-- **Dynamic AI form filler**: Reuses the shared Groq client (`app/ai/llm.py`) and your resume to answer Easy Apply text, numeric, dropdown, and radio questions, fills `PHONE_NUMBER` and `LINKEDIN_DEFAULT_LOCATION`, and unchecks `Follow company` before submitting.
-- **Hiring-team extraction & optional outreach**: Captures `"Meet the hiring team"` names and exact LinkedIn `/in/` profile URLs into `data/applications.db`. When `AUTO_CONNECT_HIRING_TEAM="true"`, sends personalized connection requests using `CONNECTION_NOTE_TEMPLATE`.
+<a href="https://harshdotcom.github.io/naukriAuto.Ai/"><img src="docs/assets/img/hero-dark.png" alt="AutoAI dashboard in dark mode: every tracked job with its source, status and recruiter contact" width="100%" /></a>
 
-### YC Work at a Startup
-- **You sign in, once**: YC uses an emailed sign-in link, so there is no password to store. The first run opens YC's sign-in page in the bot's browser window; enter your email, then open the link from the email *in that window* (paste it into its address bar). The session is kept for later runs (in extension mode it's your own Chrome, so the link just works).
-- **Precise location filter**: keeps **Bengaluru**, **Gurugram** and **Remote roles open to India** by default (`YC_LOCATIONS`). Bangalore/Gurgaon spellings match; "Remote (US)" or "Remote (Dallas, TX, US)" are skipped.
-- **Exact job data**: reads YC's own page data (title, location, minimum experience, salary, skills, full JD, founders) instead of scraping text, then filters by title keywords and max experience.
-- **Note to founders**: Groq writes a short, specific note from your resume and the job (facts from your resume only); without a key, your template is used. Dry runs save the note with each job so you can review it.
-- **Safe applying**: submits only when YC's form is exactly a message box and a send button, and confirms it went through. Jobs with extra questions are saved under **Needs Portal** for you to finish.
+<sub>Screenshots use a fictional sample profile; company and recruiter names are made up.</sub>
 
-### Local Web Dashboard (`dashboard.py`) — the control panel
-- **Control Center**: one card per bot with a setup checklist, run options (max applications, dry run, Easy Apply only), **Start / Stop**, recent runs, and a live colour-coded log. A header pill shows whenever a bot is running.
-- **Settings**: every credential, limit and option from `.env` as a form (passwords are write-only and never sent back to the browser), plus editors for your resume and AI prompts.
-- **Unified platform switcher**: Filter everything across **All Sources**, **Naukri**, **Instahyre**, **LinkedIn**, or **YC Startups**.
-- **KPI cards & status tabs**: `All Jobs`, `Calendar Funnel`, `Apply on Portal`, `Applied`, `Failed`, `Ignored`, `Q&A Log`, and `Daily Email Digest`.
-- **Calendar Funnel**: Full 7-column monthly grid showing daily applied, still-to-apply portal, and failed counts with progress bars; click any day to inspect companies, mark portal jobs applied, download **Day CSV**, or send **Email Day Digest**.
-- **Recruiter & JD tools**: Direct **LinkedIn ↗** links in the table/calendar, a **View JD** modal (with skills chips, recruiter card, and **Copy JD**), and an **Add / Edit Job** modal.
-- **One-click CSV & email**: Topbar **Export CSV**, **Today** filter, **Sync Reports**, and **Send Today's Digest** buttons.
+</div>
 
-### Daily Email Digest (`send_daily_email.py`)
-- Sends a clean HTML + plain-text email with today's applied jobs, pending company-portal / walk-in links, platform badges, and recruiter LinkedIn links.
-- Attaches an Excel/Google Sheets–ready CSV tracker (`job_tracker_digest_*.csv`, UTF-8 with BOM) by default.
-- Logs every send, failure, and dry run in `email_logs` inside `data/applications.db`.
-- Sends automatically at the end of a bot run when `SEND_DAILY_EMAIL="true"`.
+---
 
-### MCP Server (`mcp_server.py`)
-- Optional MCP server wrapper supporting `stdio`, `streamable-http`, and `sse` transports (default `127.0.0.1:8788`).
+## ✨ What it does, in 30 seconds
 
-## Tech Stack
+A job search is the same loop every day: **search → open → fill the form → submit → forget where you applied.** AutoAI runs that loop for you.
 
-- **Automation**: Python, Playwright (Chromium)
-- **AI / Caching**: LangChain, Groq, Sentence Transformers, SQLite (`naukri_autoai_memory.db`), JSON (`data/db.json`)
-- **Storage & UI**: SQLite (`data/applications.db`), Python stdlib `ThreadingHTTPServer`, vanilla HTML/CSS/JS
-- **Reporting & Email**: `openpyxl`, stdlib `csv`, `smtplib`, `email.message`
+| | |
+|---|---|
+| 🔎 **Discover** | Signs in to each job board and keeps only the roles that match your filters (experience, title, location). |
+| 🧠 **Answer** | Fills recruiter questions ("Years of Python?", "Notice period?", "Expected CTC?") with AI, using **your resume**, and remembers every answer. |
+| ✅ **Apply** | Submits in one pass. Jobs that only accept applications on the company's site are **saved with the direct link**, not skipped. |
+| 📅 **Track** | One local ledger, a calendar of each day's results, and an email digest (with a CSV) after every run. |
 
-## Prerequisites
+Everything runs from a **local dashboard** in your browser. After `python dashboard.py`, you never need the terminal again.
 
-- Python 3.8 or later (tested on Python 3.11)
-- Google Chrome (default), or Chromium installed via `playwright install chromium`
-- A Naukri.com account and Groq API key (for `main.py`)
-- An Instahyre.com account (for `instahyre_bot.py`)
-- A Gmail App Password (optional, for daily email digests)
-
-## Setup
-
-### 1. Create and activate a virtual environment
-
-macOS / Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
+```mermaid
+flowchart LR
+    A[▶ Press Start] --> B[🔎 Find matching jobs]
+    B --> C{Can apply here?}
+    C -- yes --> D[🧠 Answer questions<br/>from your resume]
+    D --> E[✅ Submit]
+    C -- company site only --> F[🔗 Save the direct link]
+    E --> G[(📒 Your ledger)]
+    F --> G
+    G --> H[📅 Calendar]
+    G --> I[✉️ Daily digest]
 ```
 
-Windows (PowerShell):
+---
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\activate
-```
+## 🧩 Supported job boards
 
-### 2. Install dependencies
+| Board | What the bot does | Sign-in | Dry run* |
+|---|---|---|:---:|
+| **Naukri** | Quick-applies to recommended jobs in batches of 5 and answers recruiter questionnaires with AI | Email + password (Settings) | — |
+| **Instahyre** | Opens each opportunity, captures the recruiter, their LinkedIn and the full JD, then applies | Email + password, or sign in yourself | ✅ |
+| **LinkedIn** | Easy Apply with AI-filled forms; saves company-site jobs with hiring-team contacts | Email + password; the session is remembered | ✅ |
+| **YC Work at a Startup** | Scans YC startups, keeps **Bengaluru, Gurugram and India-friendly Remote** roles, and applies with a short AI-written note to the founders | Magic link: you sign in once in the bot's window | ✅ |
 
-If installing the exact runtime packages (lightweight, avoids unused pins):
+<sub>* A **dry run** saves matching jobs to your ledger **without applying**, so you can review them first.</sub>
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/control-center.png"><img src="docs/assets/img/control-center.png" alt="Control Center: a card per bot with setup checklist, start and dry-run options, recent runs and a live log" /></a>
+      <p align="center"><b>Control Center</b><br /><sub>Start, stop and watch every bot, with a live log and a setup checklist.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/applications.png"><img src="docs/assets/img/applications.png" alt="Applications: every job with source, match score, recruiter contact and status" /></a>
+      <p align="center"><b>Applications</b><br /><sub>Every job with its source, match, recruiter contact and status.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/calendar.png"><img src="docs/assets/img/calendar.png" alt="Calendar: applied, needs-portal and failed counts for each day of the month" /></a>
+      <p align="center"><b>Calendar</b><br /><sub>What was applied, what needs the company site, and what failed, day by day.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/qa-log.png"><img src="docs/assets/img/qa-log.png" alt="Q&amp;A log: each recruiter question with the options offered and the answer given" /></a>
+      <p align="center"><b>Q&amp;A log</b><br /><sub>Every recruiter question the AI answered, so you can check it.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/email-digest.png"><img src="docs/assets/img/email-digest.png" alt="Email digest: settings next to a preview of the daily digest" /></a>
+      <p align="center"><b>Email digest</b><br /><sub>A summary after each run, with a CSV of everything attached.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/img/settings.png"><img src="docs/assets/img/settings.png" alt="Settings: accounts, filters and limits; passwords are never shown again" /></a>
+      <p align="center"><b>Settings</b><br /><sub>Accounts, filters and limits. Passwords are saved but never shown again.</sub></p>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><b>See it animated on the <a href="https://harshdotcom.github.io/naukriAuto.Ai/">landing page →</a></b></p>
+
+---
+
+## ⚡ Quick start
+
+**You need:** Python 3.10+ (3.11 recommended), [Google Chrome](https://www.google.com/chrome/), and a free [Groq API key](https://console.groq.com/keys).
+
+**1. Install** (about two minutes)
 
 ```bash
-pip install playwright python-dotenv langchain-groq langchain-community langchain-core sentence-transformers scikit-learn openpyxl
-playwright install chromium
-```
-
-Or install from `requirements.txt`:
-
-```bash
+git clone https://github.com/harshdotcom/naukriAuto.Ai.git
+cd naukriAuto.Ai
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .\.venv\Scripts\activate
 pip install -r requirements.txt
-playwright install chromium
 ```
 
-### 3. Install Google Chrome
-
-The bots drive your **real Google Chrome** by default (Settings → Browser). Install it from [google.com/chrome](https://www.google.com/chrome/). Each site gets its own AutoAI Chrome profile under `data/browser_profiles/chrome/`, separate from your everyday Chrome, so you only sign in (and pass any 2FA) once. To use Playwright's bundled Chromium instead, choose **Bundled Chromium** in Settings → Browser.
-
-**Optional — use your everyday Chrome (AutoAI Bridge extension).** To let the bots work in the Chrome you already use, with its existing logins:
-
-1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select this project's `extension/` folder.
-2. In Settings → Browser choose **My Chrome (AutoAI Bridge extension)**.
-
-The extension icon shows **ON** when connected to the dashboard and **RUN** while a bot works. Each run opens its own AutoAI window (your other tabs are never touched), only one run can use your Chrome at a time, and the dashboard must stay running. Chrome shows a "started debugging this browser" bar during a run; clicking **Cancel** on it stops the bot.
-
-### 4. Start the dashboard and finish setup in the browser
+**2. Open the dashboard**
 
 ```bash
 python dashboard.py
 ```
 
-Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and go to **Settings**:
+Then go to **[http://127.0.0.1:8787](http://127.0.0.1:8787)**.
 
-1. **Profile & prompts** — paste your plain-text resume (required for AI answers). The system prompt and question template come pre-filled.
-2. **AI engine** — your Groq API key.
-3. **Naukri / Instahyre / LinkedIn / YC** — credentials, filters and per-run limits for the sites you use.
-4. **Email digest** — optional SMTP settings (see Gmail notes below).
+**3. Fill in Settings.** Paste your resume and add your Groq key and the job-site accounts you use. Each bot card in the Control Center shows exactly what's still missing.
 
-Settings are saved to `.env` (created from scratch if missing; [.env.example](.env.example) lists every key if you prefer editing the file). Each bot card in the **Control Center** shows exactly what is still missing.
+**4. Press Start.** Keep **Dry run** ticked for the first run, review what it found, then go live with a cap per run.
 
-> Do not commit `.env`, `data/resume.txt`, or any `*.db` files. They are already listed in `.gitignore`.
+> [!TIP]
+> A Chrome window opens for each run (job sites block hidden browsers). You can keep working while it runs; click **Stop** in the dashboard at any time.
 
-## Usage
+---
 
-### From the dashboard (recommended)
+## 🔒 Privacy
 
-1. Open **Control Center**.
-2. Pick a bot, optionally set **Max applications**, and keep **Dry run** ticked for the first Instahyre/LinkedIn/YC run to review what it finds.
-3. Click **Start** — a Google Chrome window opens (the sites block headless browsers) and the log streams live. Click **Stop** at any time.
-4. Review results under **Applications**, **Calendar** and **Q&A Log**; send or preview the summary under **Email Digest**.
+- **Not a hosted service.** Everything runs on your computer, and your history lives in a local SQLite database (`data/applications.db`).
+- **Passwords stay local** in a `.env` file and are **never sent back to the browser**: the Settings page only shows whether one is saved.
+- **Minimal sharing:** only the recruiter question and your resume go to Groq to draft an answer. Digest emails go out through **your own** email account.
 
-| Setting | Default | What it controls |
-|---|---|---|
-| `NAUKRI_MAX_APPS` | 100 | Applications per Naukri run |
-| `NAUKRI_MAX_EXPERIENCE_YEARS` | 3 | Skip Naukri jobs requiring more experience |
-| `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
-| `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
-| `YC_LOCATIONS` | Bengaluru, Gurugram, Remote | Locations kept on Work at a Startup (Remote only when open to India) |
-| `YC_COMPANIES_URLS` | remote-only + all companies, newest first | Companies searches to scan, one URL per line |
-| `YC_TITLE_KEYWORDS` / `YC_MAX_EXPERIENCE_YEARS` | engineer, developer, … / 3 | Title and experience filters |
-| `YC_MAX_APPS` / `YC_MAX_COMPANIES` | 20 / 150 | Applications and companies scanned per run |
-| `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `extension` = your everyday Chrome via the AutoAI Bridge extension · `chromium` = bundled Chromium |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for questionnaire answers |
-| `SEND_DAILY_EMAIL` | false | Email the digest after every live run |
+> [!IMPORTANT]
+> Never commit `.env`, `data/resume.txt`, browser profiles or `*.db` files. They are already in `.gitignore`.
 
-### From the command line (optional)
+---
 
-The dashboard runs these same scripts; you can also call them directly:
+## 📖 Bot details
 
-```bash
-python main.py [--max 50]                                  # Naukri
-python instahyre_bot.py [--dry-run] [--max 25]             # Instahyre
-python linkedin_bot.py [--dry-run] [--easy-only] [--max 50] # LinkedIn
-python yc_bot.py [--dry-run] [--max 20]                    # YC Work at a Startup
-python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com] [--no-csv]
-```
+<details>
+<summary><b>Naukri</b>: bulk quick-apply with AI questionnaires</summary>
 
-### MCP server (optional — control from Claude or ChatGPT)
+- **Bulk apply:** signs in and goes through the recommended-jobs tabs (*Applies*, *Handpicked for you*, *Profile*, *Preferences*, *You might like*), selects eligible listings (up to 5 per batch) and clicks **Apply**.
+- **Company-site and walk-in jobs:** reads Naukri's own job data, so jobs without quick apply are saved under **Needs Portal** with direct links instead of being skipped.
+- **External redirects:** captures the company careers page when an apply redirects away from Naukri.
+- **AI questionnaires:** answers recruiter questions with Groq from your resume. A local cache makes repeated questions instant and consistent.
+- **Reports:** JSON and Excel summaries in `data/reports/`; every job is saved as it happens to `data/applications.db`.
+- **Filter:** skips jobs that need more than `NAUKRI_MAX_EXPERIENCE_YEARS`.
+
+</details>
+
+<details>
+<summary><b>Instahyre</b>: apply with recruiter and JD capture</summary>
+
+- **Sign-in:** uses your saved credentials, or waits for you to sign in yourself (useful for 2FA or a CAPTCHA).
+- **Full capture for each opportunity:** company, title and job link; the recruiter's name, designation and LinkedIn; location, experience, InstaMatch score, skills and the full job description.
+- **Safe controls:** dry run, a cap per run, no duplicates of jobs already in your ledger, and human-like pacing.
+
+</details>
+
+<details>
+<summary><b>LinkedIn</b>: Easy Apply, plus company-site jobs with hiring-team contacts</summary>
+
+- **Remembered session:** your sign-in is kept in the bot's Chrome profile (`data/browser_profiles/`), so you don't repeat 2FA every run.
+- **Mixed mode:** includes both Easy Apply and company-site jobs from your search URL (`--easy-only` limits it to Easy Apply).
+- **Company-site jobs:** saved under **Needs Portal** with the direct careers link, the job description and the hiring-team contact.
+- **AI form filler:** answers text, number, dropdown and radio questions from your resume, and fills in your phone and location.
+- **Hiring team:** saves "Meet the hiring team" names and LinkedIn profiles, and can send a personal connection note (`AUTO_CONNECT_HIRING_TEAM`).
+- **Daily cap:** `LINKEDIN_DAILY_EASY_LIMIT` keeps Easy Apply volume modest.
+
+</details>
+
+<details>
+<summary><b>YC Work at a Startup</b>: Bengaluru, Gurugram and India-friendly Remote roles at YC startups</summary>
+
+- **Sign in once:** YC uses an emailed sign-in link, so there's no password to store. The first run opens YC's sign-in page in the bot's browser window. Enter your email, then open the link from the email **in that same window** (paste it into its address bar). The session is kept for later runs. In extension mode it's your own Chrome, so the link just works.
+- **Precise location filter** (`YC_LOCATIONS`): keeps **Bengaluru** (or Bangalore), **Gurugram** (or Gurgaon), and **Remote** only when it's unrestricted or open to India. "Remote (US)" or "Remote (Dallas, TX, US)" are skipped.
+- **Exact job data:** reads YC's own page data (title, location, minimum experience, salary, skills, full JD, founders) instead of scraping text, then filters by title keywords and maximum experience.
+- **Note to founders:** Groq writes a short, specific note from your resume and the job, using only facts from your resume. Without a key, your template is used. Dry runs save the note with each job so you can review it.
+- **Safe applying:** submits only when YC's form is just a message box and a send button, and confirms it went through. Jobs with extra questions are saved under **Needs Portal** for you to finish.
+
+</details>
+
+<details>
+<summary><b>Dashboard</b>: the control panel</summary>
+
+- **Control Center:** a card per bot with a setup checklist, run options (max applications, dry run, Easy Apply only), **Start / Stop**, recent runs and a live colour-coded log.
+- **Applications:** filter by source (**All**, **Naukri**, **Instahyre**, **LinkedIn**, **YC Startups**) and by status; view the JD, recruiter card and links; add or edit jobs by hand.
+- **Calendar:** a monthly grid of applied, needs-portal and failed counts. Click a day to see its jobs, mark portal jobs as applied, or export that day.
+- **Q&A log:** every question answered, with the options that were offered.
+- **Email digest:** preview, dry-run or send the digest.
+- **Settings:** every account, limit and option as a form, plus editors for your resume and AI prompts. Passwords can be replaced but never read back.
+- **Light and dark themes.**
+
+</details>
+
+<details>
+<summary><b>Email digest</b>: a daily summary in your inbox</summary>
+
+- An HTML and plain-text email with the day's applied jobs, the jobs that still need a click on a company site, platform badges and recruiter links.
+- A CSV tracker (`job_tracker_digest_*.csv`) is attached, ready for Excel or Google Sheets.
+- Sent automatically after a live run when `SEND_DAILY_EMAIL` is on; every send is logged.
+
+**Gmail setup:** turn on [2-Step Verification](https://myaccount.google.com/security), create an [App Password](https://myaccount.google.com/apppasswords), and paste it (without spaces) into **Settings → Email digest → SMTP password**. Use **Dry run** in the Email Digest view to preview first.
+
+</details>
+
+<details>
+<summary><b>Browser modes</b>: separate Chrome profile, your everyday Chrome, or Chromium</summary>
+
+Choose one in **Settings → Browser**:
+
+| Mode | What happens |
+|---|---|
+| **Google Chrome** (default) | Each site gets its own AutoAI Chrome profile in `data/browser_profiles/chrome/`, separate from your everyday Chrome. You sign in once per site. |
+| **My Chrome** (AutoAI Bridge extension) | Bots work in the Chrome you already use, with your existing logins. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick this project's `extension/` folder. |
+| **Bundled Chromium** | Playwright's test browser. Run `playwright install chromium` first. |
+
+In extension mode the icon shows **ON** when connected and **RUN** during a run. Each run opens its own window and never touches your other tabs. Only one run can use your Chrome at a time, and the dashboard must stay running. Clicking **Cancel** on Chrome's "started debugging this browser" bar stops the bot.
+
+</details>
+
+<details>
+<summary><b>Control it from Claude or ChatGPT (MCP)</b></summary>
+
+An optional MCP server offers the same actions as tools: start a bot, check its status, stop a run, search your applications and send the digest.
 
 ```bash
 python mcp_server.py --transport stdio
 python mcp_server.py --transport streamable-http --port 8788
 ```
 
-See [MCP_SETUP.md](MCP_SETUP.md).
+See **[MCP_SETUP.md](MCP_SETUP.md)** to set it up in Claude Desktop or ChatGPT.
 
-## Gmail App Password Setup (for Email Digest)
+</details>
 
-1. Enable **2-Step Verification** at [myaccount.google.com/security](https://myaccount.google.com/security).
-2. Create an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (e.g., named `AutoAI`).
-3. Paste the 16-character password **without spaces** into **Settings → Email digest → SMTP password**.
-4. Use **Email Digest → Dry Run** to preview, then **Send Email Now**.
+---
 
-## Project Structure
+## ⚙️ Main settings
+
+You edit all settings in the dashboard (**Settings**); they're saved to `.env`. [`.env.example`](.env.example) lists every key.
+
+| Setting | Default | What it controls |
+|---|---|---|
+| `BROWSER` | `chrome` | `chrome` (own AutoAI profile) · `extension` (your everyday Chrome) · `chromium` |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for AI answers and notes |
+| `NAUKRI_MAX_APPS` / `NAUKRI_MAX_EXPERIENCE_YEARS` | 100 / 3 | Applications per run / skip jobs needing more experience |
+| `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
+| `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
+| `YC_LOCATIONS` | Bengaluru, Gurugram, Remote | Locations kept on Work at a Startup (Remote only when open to India) |
+| `YC_COMPANIES_URLS` | remote-only + all companies, newest first | Company searches to scan, one URL per line |
+| `YC_TITLE_KEYWORDS` / `YC_MAX_EXPERIENCE_YEARS` | engineer, developer, … / 3 | Title and experience filters |
+| `YC_MAX_APPS` / `YC_MAX_COMPANIES` | 20 / 150 | Applications and companies scanned per run |
+| `SEND_DAILY_EMAIL` | off | Email the digest after every live run |
+
+<details>
+<summary><b>Command line</b> (optional: the dashboard runs these same scripts)</summary>
+
+```bash
+python main.py          [--max 50]                           # Naukri
+python instahyre_bot.py [--dry-run] [--max 25]               # Instahyre
+python linkedin_bot.py  [--dry-run] [--easy-only] [--max 50] # LinkedIn
+python yc_bot.py        [--dry-run] [--max 20]               # YC Work at a Startup
+python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com] [--no-csv]
+```
+
+</details>
+
+---
+
+## 🗂️ Project structure
 
 ```
-├── dashboard.py          # start here: the control panel (http://127.0.0.1:8787)
-├── main.py               # Naukri bot process
-├── instahyre_bot.py      # Instahyre bot process
-├── linkedin_bot.py       # LinkedIn bot process
-├── yc_bot.py             # YC Work at a Startup bot process
-├── mcp_server.py         # optional MCP server
-├── send_daily_email.py   # one-shot digest (cron-friendly)
-├── docs/ARCHITECTURE.md  # diagrams, flows, data model, API
-├── extension/            # AutoAI Bridge Chrome extension (optional "My Chrome" mode)
-├── app/
-│   ├── core/             # paths, typed settings (.env), browser launcher, console, human-like input
-│   ├── ai/               # Groq client, answer generation, answer cache
-│   ├── database/         # applications.db: jobs, Q&A, email logs
-│   ├── services/         # bot_manager, readiness, profile, email_digest
-│   ├── platforms/        # naukri/, instahyre/, linkedin/, yc/
-│   ├── dashboard/        # HTTP API + static UI
-│   └── mcp/              # MCP tools over the same services
-└── data/                 # resume, prompts, databases, run logs (mostly gitignored)
+├── dashboard.py          ← start here: the control panel (http://127.0.0.1:8787)
+├── main.py               Naukri bot
+├── instahyre_bot.py      Instahyre bot
+├── linkedin_bot.py       LinkedIn bot
+├── yc_bot.py             YC Work at a Startup bot
+├── mcp_server.py         optional MCP server
+├── send_daily_email.py   one-shot digest (cron-friendly)
+├── extension/            AutoAI Bridge Chrome extension ("My Chrome" mode)
+├── docs/                 landing page (GitHub Pages) + ARCHITECTURE.md
+└── app/
+    ├── core/             paths, typed settings (.env), browser launcher
+    ├── ai/               Groq client, answer generation, answer cache
+    ├── database/         applications.db: jobs, Q&A, email logs
+    ├── services/         bot manager, readiness checks, profile, email digest
+    ├── platforms/        naukri/ · instahyre/ · linkedin/ · yc/
+    ├── dashboard/        HTTP API + web UI
+    └── mcp/              MCP tools over the same services
 ```
 
-## Responsible Use
+**Tech:** Python · Playwright · LangChain + Groq · SQLite · a dependency-free web dashboard (Python's built-in HTTP server and plain JavaScript). See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for diagrams, bot flowcharts, the data model and the API.
 
-Use this project only with accounts you own and in accordance with the terms and policies of the platforms involved. Review generated answers and `--dry-run` results before relying on them for important applications, and keep your `.env`, resume, and local database files private.
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>Will it apply to jobs I don't want?</b></summary>
+
+You choose the searches and the limits: search URLs, title keywords, locations, maximum experience and a cap per run. Start with a **dry run** to see exactly what it would apply to.
+</details>
+
+<details>
+<summary><b>What happens to jobs that need the company website?</b></summary>
+
+They're saved under **Needs Portal** with the direct link (and the hiring-team contact when there is one), and they appear in your digest so you can apply in a minute.
+</details>
+
+<details>
+<summary><b>Do I have to keep the terminal open?</b></summary>
+
+Keep `python dashboard.py` running while you use the dashboard or run bots. Everything else happens in the browser.
+</details>
+
+<details>
+<summary><b>Is automating applications allowed?</b></summary>
+
+Job sites restrict automated use; LinkedIn's User Agreement, for example, prohibits bots. Use only your own accounts, keep limits modest, review the AI's answers, and decide whether that risk is acceptable for you.
+</details>
+
+---
+
+## ⚖️ Responsible use
+
+Use this project only with accounts you own and within the terms of the platforms involved. Review AI-generated answers and dry-run results before relying on them for important applications, and keep your `.env`, resume and local databases private.
+
+<div align="center">
+<br />
+
+**If AutoAI saves you time, a ⭐ on [GitHub](https://github.com/harshdotcom/naukriAuto.Ai) helps others find it.**
+
+<sub>Not affiliated with Naukri, Instahyre, LinkedIn or Y Combinator.</sub>
+
+</div>
