@@ -1,13 +1,10 @@
 import argparse
-import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
+from app.core.console import force_utf8_output
 
-from app.mcp.server import run_mcp
+force_utf8_output()
+
+from app.mcp.server import run_mcp  # noqa: E402
 
 
 def main() -> None:

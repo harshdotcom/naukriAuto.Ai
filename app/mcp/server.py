@@ -4,8 +4,7 @@ import re
 from datetime import datetime
 from typing import Any
 
-from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse
 
@@ -26,43 +25,33 @@ from app.database.applications_db import (
     update_job,
     upsert_job,
 )
-from app.instahyre.login import is_instahyre_configured
-from app.mcp.runner_manager import get_bot_status as _get_bot_status
-from app.mcp.runner_manager import start_bot_run, stop_bot_run as _stop_bot_run
-from app.utils.email_digest import (
+from app.core import settings
+from app.core.paths import EXPORTS_DIR, RESUME_PATH
+from app.services.bot_manager import get_bot_status as _get_bot_status
+from app.services.bot_manager import start_bot_run
+from app.services.bot_manager import stop_bot_run as _stop_bot_run
+from app.services.readiness import get_readiness
+from app.services.email_digest import (
     build_digest_content,
     get_public_email_config,
     send_daily_digest,
 )
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXPORTS_DIR = os.path.join(BASE_DIR, "data", "exports")
-RESUME_PATH = os.path.join(BASE_DIR, "data", "resume.txt")
-
-load_dotenv(os.path.join(BASE_DIR, ".env"))
 init_db()
 
 
-def _create_mcp(host: str = "127.0.0.1", port: int = 8788, allow_remote_host: bool = False) -> FastMCP:
-    # Allow external tunnel Host headers (e.g. ngrok / cloudflared) when running HTTP for ChatGPT.
-    sec = (
-        TransportSecuritySettings(enable_dns_rebinding_protection=False)
-        if allow_remote_host
-        else None
-    )
-    kwargs: dict[str, Any] = {
-        "name": "AutoAI Job Tracker",
-        "instructions": (
-            "Control and inspect the local AutoAI Job Tracker for Naukri and Instahyre. "
+def _create_mcp() -> MCPServer:
+    return MCPServer(
+        name="AutoAI Job Tracker",
+        title="AutoAI Job Tracker",
+        description="Control Naukri, Instahyre & LinkedIn apply bots, inspect applications, manage portal follow-ups, export CSVs, and send email digests.",
+        instructions=(
+            "Control and inspect the local AutoAI Job Tracker for Naukri, Instahyre and LinkedIn. "
             "Bot apply tools run in the background — always monitor with get_bot_status. "
             "Prefer dry_run=True first before live applying or sending emails unless the user explicitly confirms live action."
         ),
-        "host": host,
-        "port": port,
-    }
-    if sec is not None:
-        kwargs["transport_security"] = sec
-    return FastMCP(**kwargs)
+        version="1.0.0",
+    )
 
 
 mcp = _create_mcp()
@@ -95,78 +84,62 @@ def _compact_job(job: dict[str, Any], include_jd: bool = False) -> dict[str, Any
     return out
 
 
-def _register_all(server: FastMCP) -> None:
+def _register_all(server: MCPServer) -> None:
     # ------------------------------------------------------------------
     # 1. INTEGRATIONS & BOT CONTROL (APPLY / DRY RUN / MONITOR / STOP)
     # ------------------------------------------------------------------
 
     @server.tool()
     def get_integrations_status() -> dict[str, Any]:
-        """Check which AutoAI integrations and prerequisites are configured (booleans only, never exposes secrets)."""
-        load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
-        resume_ok = os.path.isfile(RESUME_PATH) and os.path.getsize(RESUME_PATH) > 0
-        sys_prompt_ok = os.path.isfile(os.path.join(BASE_DIR, "data", "system_prompt.txt"))
-        human_prompt_ok = os.path.isfile(os.path.join(BASE_DIR, "data", "human_prompt.txt"))
-        groq_ok = bool(os.getenv("GROQ_API_KEY", "").strip())
-        naukri_ok = bool(os.getenv("NAUKRI_EMAIL", "").strip() and os.getenv("NAUKRI_PASSWORD", "").strip())
-        instahyre_ok = is_instahyre_configured()
+        """Check which bots are ready to run and which prerequisites are missing (never exposes secrets)."""
+        readiness = get_readiness()
         email_cfg = get_public_email_config()
         return {
-            "naukri_credentials_configured": naukri_ok,
-            "instahyre_credentials_configured": instahyre_ok,
-            "groq_api_key_configured": groq_ok,
-            "resume_present": resume_ok,
-            "prompts_present": sys_prompt_ok and human_prompt_ok,
-            "email_digest_configured": bool(email_cfg.get("configured")),
+            "platforms": readiness,
             "email_recipient": email_cfg.get("to_email") if email_cfg.get("configured") else "",
-            "dashboard_url": email_cfg.get("dashboard_url", "http://127.0.0.1:8787"),
-            "ready_for_naukri_apply": naukri_ok and groq_ok and resume_ok and sys_prompt_ok and human_prompt_ok,
-            "ready_for_instahyre_apply": True,  # Supports manual browser login if env vars blank
+            "dashboard_url": settings.get_str("DASHBOARD_URL"),
         }
 
-    @server.tool()
-    def start_naukri_apply() -> dict[str, Any]:
-        """Launch the Naukri automated apply bot (main.py) in the background with a visible browser window.
+    def _start_if_ready(platform: str, **kwargs: Any) -> dict[str, Any]:
+        checks = get_readiness()[platform]
+        if not checks["ready"]:
+            missing = [f"{c['label']} ({c['hint']})" for c in checks["checks"] if c["required"] and not c["ok"]]
+            return {"ok": False, "error": f"{platform.title()} prerequisites missing: {', '.join(missing)}."}
+        return start_bot_run(platform=platform, **kwargs)
 
-        Requires NAUKRI_EMAIL, NAUKRI_PASSWORD, GROQ_API_KEY, data/resume.txt, and prompt files.
+    @server.tool()
+    def start_naukri_apply(max_applications: int | None = None) -> dict[str, Any]:
+        """Launch the Naukri apply bot in the background with a visible browser window (live apply, no dry run).
+
         Use get_bot_status to track progress and logs, or stop_bot_run to stop it.
         """
-        status = get_integrations_status()
-        if not status["ready_for_naukri_apply"]:
-            missing = []
-            if not status["naukri_credentials_configured"]:
-                missing.append("NAUKRI_EMAIL/NAUKRI_PASSWORD in .env")
-            if not status["groq_api_key_configured"]:
-                missing.append("GROQ_API_KEY in .env")
-            if not status["resume_present"]:
-                missing.append("data/resume.txt")
-            if not status["prompts_present"]:
-                missing.append("data/system_prompt.txt & data/human_prompt.txt")
-            return {
-                "ok": False,
-                "error": f"Naukri bot prerequisites missing: {', '.join(missing)}.",
-            }
-        return start_bot_run(platform="naukri", dry_run=False)
+        return _start_if_ready("naukri", max_applications=max_applications, dry_run=False)
 
     @server.tool()
     def start_instahyre_apply(max_applications: int = 10, dry_run: bool = True) -> dict[str, Any]:
-        """Launch the Instahyre bot (instahyre_bot.py) in the background.
+        """Launch the Instahyre bot in the background.
 
-        Defaults to dry_run=True (scrapes recruiter, LinkedIn, and JD into the tracker without clicking Apply).
+        Defaults to dry_run=True (scrapes recruiter, LinkedIn and JD into the tracker without clicking Apply).
         Set dry_run=False only when the user explicitly wants to submit live applications.
-        max_applications is clamped between 1 and 100.
         """
-        cap = max(1, min(int(max_applications), 100))
-        return start_bot_run(platform="instahyre", max_applications=cap, dry_run=bool(dry_run))
+        return _start_if_ready("instahyre", max_applications=max_applications, dry_run=bool(dry_run))
+
+    @server.tool()
+    def start_linkedin_apply(max_applications: int = 10, dry_run: bool = True, easy_only: bool = False) -> dict[str, Any]:
+        """Launch the LinkedIn bot in the background (Easy Apply + curate company-site jobs).
+
+        Defaults to dry_run=True. easy_only=True skips curating company-site jobs.
+        """
+        return _start_if_ready("linkedin", max_applications=max_applications, dry_run=bool(dry_run), easy_only=bool(easy_only))
 
     @server.tool()
     def get_bot_status(run_id: str | None = None, tail_lines: int = 30) -> dict[str, Any]:
-        """Inspect active and recent Naukri/Instahyre bot runs, including live status and tail of logs."""
+        """Inspect active and recent bot runs, including live status and tail of logs."""
         return _get_bot_status(run_id=run_id, tail_lines=max(1, min(int(tail_lines), 200)))
 
     @server.tool()
     def stop_bot_run(run_id: str) -> dict[str, Any]:
-        """Gracefully terminate a currently running Naukri or Instahyre bot subprocess by its run_id."""
+        """Gracefully terminate a currently running bot subprocess by its run_id."""
         return _stop_bot_run(run_id)
 
     # ------------------------------------------------------------------
@@ -506,15 +479,17 @@ class _BearerAuthMiddleware:
 
 
 def build_http_app(transport: str = "streamable-http", host: str = "127.0.0.1", port: int = 8788):
-    load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
-    token = os.getenv("MCP_AUTH_TOKEN", "").strip()
-    server = _create_mcp(host=host, port=port, allow_remote_host=True)
+    settings.reload()
+    token = settings.get_str("MCP_AUTH_TOKEN")
+    server = _create_mcp()
     _register_all(server)
 
+    # Allow external tunnel Host headers (e.g. ngrok / cloudflared) for ChatGPT remote connectors.
+    sec = TransportSecuritySettings(enable_dns_rebinding_protection=False)
     if transport == "sse":
-        starlette_app = server.sse_app()
+        starlette_app = server.sse_app(host=host, transport_security=sec)
     else:
-        starlette_app = server.streamable_http_app()
+        starlette_app = server.streamable_http_app(host=host, transport_security=sec)
 
     return _BearerAuthMiddleware(starlette_app, token=token), bool(token)
 

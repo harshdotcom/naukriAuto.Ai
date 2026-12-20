@@ -1,19 +1,23 @@
-# AutoAI Job Tracker (Naukri + Instahyre)
+# AutoAI Job Tracker (Naukri + Instahyre + LinkedIn)
 
-**AutoAI Job Tracker** automates job applications on **Naukri.com** and **Instahyre.com**, saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
+**AutoAI Job Tracker** automates job applications on **Naukri.com**, **Instahyre.com**, and **LinkedIn.com** (Easy Apply, integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot)), saves every applied and external-portal listing to a local SQLite disk database, provides a unified web dashboard with a **Calendar Funnel**, and sends a daily HTML + CSV email digest.
 
 Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib services (`sqlite3`, `http.server`, `smtplib`). All credentials, resume context, and application history stay locally on your machine.
 
+**Everything is operated from the dashboard**: set credentials and limits, edit your resume and prompts, start/stop each bot and watch its live log — no terminal needed after `python dashboard.py`.
+
+📐 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system diagram, bot flowcharts, data model and API.
+
 ## Key Capabilities
 
-### Naukri Automation (`main.py`)
+### Naukri Automation
 - **Automated bulk apply flow**: Signs in to Naukri, switches across the recommended-jobs tabs (`Applies`, `Handpicked for you`, `Profile`, `Preferences`, `You might like`), selects eligible listings (up to 5 per batch), and clicks `Apply`.
 - **Company-website & walk-in capture**: Passively reads Naukri's `jobapi/v2/search/recom-jobs` metadata (`companyApplyJob`, `walkinJob`, `showMultipleApply`) so jobs without quick-apply checkboxes are saved under **Apply on Portal** with direct links instead of being silently skipped.
 - **External redirect tracking**: Captures newly opened company career portal URLs when an apply redirects externally.
 - **Resume-aware AI questionnaire handling**: Uses Groq via LangChain + local semantic caching (`data/db.json` and `naukri_autoai_memory.db`) to answer recruiter questions automatically.
 - **Per-run reports**: Generates JSON and Excel summaries under `data/reports/` and persists records in real time to `data/applications.db`.
 
-### Instahyre Automation (`instahyre_bot.py`)
+### Instahyre Automation
 - **Automated login & apply flow**: Uses verified selectors on `https://www.instahyre.com/login/` (`input#email`, `input#password`, `Log in`), with automatic fallback to manual sign-in in the open browser window if credentials are blank or 2FA/CAPTCHA appears.
 - **Full opportunity scraping**: Opens each opportunity modal (`.candidate-apply-modal .application-modal-wrap`) and combines DOM data with passive Instahyre API metadata to store:
   - Company, title, and direct Instahyre job URL
@@ -22,8 +26,18 @@ Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib servi
   - Location, experience range, InstaMatch score (`HIGH` / etc.), skill keywords, and full Job Description (JD)
 - **Safe controls**: Supports `--dry-run` (scrape without applying), `--max N` cap, deduplication against `data/applications.db`, and human-like delays.
 
-### Local Web Dashboard (`dashboard.py`)
-- **Unified platform switcher**: Filter everything across **All Platforms**, **Naukri**, or **Instahyre**.
+### LinkedIn Easy Apply Automation
+Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified with the same disk DB, Groq LLM, and email digest:
+- **Persistent browser session**: Stores your login session locally in `data/linkedin_session/` (gitignored) so you don't have to repeat 2FA on every run.
+- **Mixed mode (default: 50 total jobs)**: Automatically removes `f_AL=true` from `LINKEDIN_JOB_LINK` so results include both **Easy Apply** and **external company-website** jobs (pass `--easy-only` to restrict to Easy Apply only).
+- **Curates non-Easy-Apply jobs**: Detects external `Apply` links/buttons, captures and unwraps the direct company career portal URL (when available), and saves them to `data/applications.db` under **Apply on Portal** alongside the LinkedIn link, JD, location, and hiring-team recruiter link.
+- **Dynamic AI form filler**: Reuses the shared Groq client (`app/ai/llm.py`) and your resume to answer Easy Apply text, numeric, dropdown, and radio questions, fills `PHONE_NUMBER` and `LINKEDIN_DEFAULT_LOCATION`, and unchecks `Follow company` before submitting.
+- **Hiring-team extraction & optional outreach**: Captures `"Meet the hiring team"` names and exact LinkedIn `/in/` profile URLs into `data/applications.db`. When `AUTO_CONNECT_HIRING_TEAM="true"`, sends personalized connection requests using `CONNECTION_NOTE_TEMPLATE`.
+
+### Local Web Dashboard (`dashboard.py`) — the control panel
+- **Control Center**: one card per bot with a setup checklist, run options (max applications, dry run, Easy Apply only), **Start / Stop**, recent runs, and a live colour-coded log. A header pill shows whenever a bot is running.
+- **Settings**: every credential, limit and option from `.env` as a form (passwords are write-only and never sent back to the browser), plus editors for your resume and AI prompts.
+- **Unified platform switcher**: Filter everything across **All Sources**, **Naukri**, **Instahyre**, or **LinkedIn**.
 - **KPI cards & status tabs**: `All Jobs`, `Calendar Funnel`, `Apply on Portal`, `Applied`, `Failed`, `Ignored`, `Q&A Log`, and `Daily Email Digest`.
 - **Calendar Funnel**: Full 7-column monthly grid showing daily applied, still-to-apply portal, and failed counts with progress bars; click any day to inspect companies, mark portal jobs applied, download **Day CSV**, or send **Email Day Digest**.
 - **Recruiter & JD tools**: Direct **LinkedIn ↗** links in the table/calendar, a **View JD** modal (with skills chips, recruiter card, and **Copy JD**), and an **Add / Edit Job** modal.
@@ -48,7 +62,7 @@ Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib servi
 ## Prerequisites
 
 - Python 3.8 or later (tested on Python 3.11)
-- Chromium installed via Playwright
+- Google Chrome (default), or Chromium installed via `playwright install chromium`
 - A Naukri.com account and Groq API key (for `main.py`)
 - An Instahyre.com account (for `instahyre_bot.py`)
 - A Gmail App Password (optional, for daily email digests)
@@ -87,141 +101,100 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
-### 3. Configure environment variables
+### 3. Install Google Chrome
 
-Copy [.env.example](.env.example) to `.env` and fill in the values you need:
+The bots drive your **real Google Chrome** by default (Settings → Browser). Install it from [google.com/chrome](https://www.google.com/chrome/). Each site gets its own AutoAI Chrome profile under `data/browser_profiles/chrome/`, separate from your everyday Chrome, so you only sign in (and pass any 2FA) once. To use Playwright's bundled Chromium instead, choose **Bundled Chromium** in Settings → Browser.
 
-```env
-# Naukri credentials
-NAUKRI_EMAIL="your_email@example.com"
-NAUKRI_PASSWORD="your_naukri_password"
+**Optional — use your everyday Chrome (AutoAI Bridge extension).** To let the bots work in the Chrome you already use, with its existing logins:
 
-# Groq LLM API key
-GROQ_API_KEY="your_groq_api_key"
+1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select this project's `extension/` folder.
+2. In Settings → Browser choose **My Chrome (AutoAI Bridge extension)**.
 
-# Optional: Daily application digest email (Gmail uses an App Password, no spaces)
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT="587"
-SMTP_USER="your_sender_gmail@gmail.com"
-SMTP_PASSWORD="your_16_char_app_password"
-DIGEST_TO_EMAIL="receiver_email@gmail.com"
-SMTP_USE_TLS="true"
-SEND_DAILY_EMAIL="false"
+The extension icon shows **ON** when connected to the dashboard and **RUN** while a bot works. Each run opens its own AutoAI window (your other tabs are never touched), only one run can use your Chrome at a time, and the dashboard must stay running. Chrome shows a "started debugging this browser" bar during a run; clicking **Cancel** on it stops the bot.
 
-# Optional: Instahyre automation (if blank, sign in manually in the open browser)
-INSTAHYRE_EMAIL="your_instahyre_email@example.com"
-INSTAHYRE_PASSWORD="your_instahyre_password"
-INSTAHYRE_MAX_APPS="50"
-
-# Optional: Local dashboard settings
-DASHBOARD_URL="http://127.0.0.1:8787"
-```
-
-> Do not commit `.env`, `data/resume.txt`, or any `*.db` files. They are already listed in `.gitignore`.
-
-### 4. Add resume and prompts (required for Naukri AI answers)
-
-Inside the `data/` directory:
-
-- `data/resume.txt` — plain-text resume used to answer Naukri questionnaires (**required** before running `main.py`).
-- `data/system_prompt.txt` — system-level instructions for AI answers.
-- `data/human_prompt.txt` — user prompt template for questionnaire responses.
-- `data/db.json` — local Q&A cache (created automatically if missing).
-
-## Usage
-
-Run commands from the `naukriAuto.Ai/` directory with `.venv` active:
-
-### Start the Dashboard
+### 4. Start the dashboard and finish setup in the browser
 
 ```bash
 python dashboard.py
 ```
 
-Open [http://127.0.0.1:8787](http://127.0.0.1:8787). Optional flags: `--host` and `--port`.
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and go to **Settings**:
 
-### Run Naukri Bot
+1. **Profile & prompts** — paste your plain-text resume (required for AI answers). The system prompt and question template come pre-filled.
+2. **AI engine** — your Groq API key.
+3. **Naukri / Instahyre / LinkedIn** — credentials and per-run limits for the sites you use.
+4. **Email digest** — optional SMTP settings (see Gmail notes below).
+
+Settings are saved to `.env` (created from scratch if missing; [.env.example](.env.example) lists every key if you prefer editing the file). Each bot card in the **Control Center** shows exactly what is still missing.
+
+> Do not commit `.env`, `data/resume.txt`, or any `*.db` files. They are already listed in `.gitignore`.
+
+## Usage
+
+### From the dashboard (recommended)
+
+1. Open **Control Center**.
+2. Pick a bot, optionally set **Max applications**, and keep **Dry run** ticked for the first Instahyre/LinkedIn run to review what it finds.
+3. Click **Start** — a Google Chrome window opens (the sites block headless browsers) and the log streams live. Click **Stop** at any time.
+4. Review results under **Applications**, **Calendar** and **Q&A Log**; send or preview the summary under **Email Digest**.
+
+| Setting | Default | What it controls |
+|---|---|---|
+| `NAUKRI_MAX_APPS` | 100 | Applications per Naukri run |
+| `NAUKRI_MAX_EXPERIENCE_YEARS` | 3 | Skip Naukri jobs requiring more experience |
+| `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
+| `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
+| `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `extension` = your everyday Chrome via the AutoAI Bridge extension · `chromium` = bundled Chromium |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for questionnaire answers |
+| `SEND_DAILY_EMAIL` | false | Email the digest after every live run |
+
+### From the command line (optional)
+
+The dashboard runs these same scripts; you can also call them directly:
 
 ```bash
-python main.py
+python main.py [--max 50]                                  # Naukri
+python instahyre_bot.py [--dry-run] [--max 25]             # Instahyre
+python linkedin_bot.py [--dry-run] [--easy-only] [--max 50] # LinkedIn
+python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com] [--no-csv]
 ```
 
-Note: Naukri blocks headless browsers, so Playwright runs in visible Chromium (`headless=False`). Experience filtering is controlled by `MAX_EXPERIENCE_YEARS` in `app/bot/select_jobs.py` (default: `3`).
-
-### Run Instahyre Bot
-
-```bash
-# Dry run: scrape recruiter, LinkedIn link, skills, and JD without applying
-python instahyre_bot.py --dry-run --max 5
-
-# Live run: apply to up to 25 matching opportunities
-python instahyre_bot.py --max 25
-```
-
-### Send Daily Email Digest Manually
-
-```bash
-# Preview without sending
-python send_daily_email.py --dry-run
-
-# Send today's digest with CSV attached
-python send_daily_email.py
-
-# Options: specific date, override recipient, or omit CSV attachment
-python send_daily_email.py --date 2026-12-19 --to you@example.com --no-csv
-```
-
-### Run MCP Server (Optional)
+### MCP server (optional — control from Claude or ChatGPT)
 
 ```bash
 python mcp_server.py --transport stdio
-# Or HTTP transport on 127.0.0.1:8788
 python mcp_server.py --transport streamable-http --port 8788
 ```
+
+See [MCP_SETUP.md](MCP_SETUP.md).
 
 ## Gmail App Password Setup (for Email Digest)
 
 1. Enable **2-Step Verification** at [myaccount.google.com/security](https://myaccount.google.com/security).
-2. Create an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (e.g., named `Naukri AutoAI`).
-3. Copy the 16-character password **without spaces** into `SMTP_PASSWORD` in `.env`.
-4. Verify with `python send_daily_email.py --dry-run`, then `python send_daily_email.py`.
+2. Create an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (e.g., named `AutoAI`).
+3. Paste the 16-character password **without spaces** into **Settings → Email digest → SMTP password**.
+4. Use **Email Digest → Dry Run** to preview, then **Send Email Now**.
 
 ## Project Structure
 
-```text
-naukriAuto.Ai/
-├── main.py                      # Naukri bot entry point
-├── instahyre_bot.py             # Instahyre bot entry point (--max, --dry-run)
-├── dashboard.py                 # Local dashboard server launcher (port 8787)
-├── send_daily_email.py          # Daily digest email CLI (--dry-run, --date, --to, --no-csv)
-├── mcp_server.py                # Optional MCP server launcher (stdio / HTTP / SSE)
-├── .env.example                 # Environment variable template
-├── requirements.txt             # Pinned Python dependencies
+```
+├── dashboard.py          # start here: the control panel (http://127.0.0.1:8787)
+├── main.py               # Naukri bot process
+├── instahyre_bot.py      # Instahyre bot process
+├── linkedin_bot.py       # LinkedIn bot process
+├── mcp_server.py         # optional MCP server
+├── send_daily_email.py   # one-shot digest (cron-friendly)
+├── docs/ARCHITECTURE.md  # diagrams, flows, data model, API
+├── extension/            # AutoAI Bridge Chrome extension (optional "My Chrome" mode)
 ├── app/
-│   ├── ai/                      # Groq LLM init, embeddings, and AI answer generation
-│   ├── bot/                     # Naukri login, tab navigation, selection, apply, and Q&A
-│   ├── config/                  # Environment and runtime configuration
-│   ├── dashboard/
-│   │   ├── server.py            # REST API + CSV export + calendar funnel + static server
-│   │   └── static/              # index.html, styles.css, app.js
-│   ├── database/
-│   │   ├── applications_db.py   # Disk SQLite DB (data/applications.db) for jobs, Q&A, email logs
-│   │   ├── db.py                # Legacy JSON Q&A cache helpers
-│   │   └── db_record.py         # Q&A record type helper
-│   ├── instahyre/
-│   │   ├── login.py             # Instahyre login (auto + manual fallback)
-│   │   ├── scraper.py           # Modal + API extraction (recruiter, LinkedIn, skills, JD)
-│   │   └── runner.py            # Multi-opportunity apply & dry-run orchestrator
-│   ├── mcp/                     # MCP server and runner manager
-│   ├── repository/              # Q&A lookup and persistence helpers
-│   └── utils/                   # Human delays, file loader, report writer, email digest
-└── data/
-    ├── resume.txt               # Local resume context (not committed)
-    ├── system_prompt.txt        # AI system prompt
-    ├── human_prompt.txt         # AI human prompt template
-    ├── db.json                  # Local Q&A cache (not committed)
-    ├── applications.db          # Disk SQLite tracker DB (not committed)
-    └── reports/                 # Per-run JSON and Excel reports (not committed)
+│   ├── core/             # paths, typed settings (.env), browser launcher, console, human-like input
+│   ├── ai/               # Groq client, answer generation, answer cache
+│   ├── database/         # applications.db: jobs, Q&A, email logs
+│   ├── services/         # bot_manager, readiness, profile, email_digest
+│   ├── platforms/        # naukri/, instahyre/, linkedin/
+│   ├── dashboard/        # HTTP API + static UI
+│   └── mcp/              # MCP tools over the same services
+└── data/                 # resume, prompts, databases, run logs (mostly gitignored)
 ```
 
 ## Responsible Use

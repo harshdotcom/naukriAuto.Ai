@@ -35,6 +35,7 @@ const STATUS_LABELS = {
 const PLATFORM_LABELS = {
   naukri: "Naukri",
   instahyre: "Instahyre",
+  linkedin: "LinkedIn",
   manual: "Manual",
 };
 
@@ -174,14 +175,15 @@ async function loadIntegrations() {
   try {
     const integ = await api("/api/integrations");
     const items = [
-      { label: "Naukri", ok: integ.naukri_configured },
-      { label: "Instahyre", ok: integ.instahyre_configured },
-      { label: "Email", ok: integ.email_configured },
+      { label: "Naukri", ok: integ.naukri_configured, section: "naukri" },
+      { label: "Instahyre", ok: integ.instahyre_configured, section: "instahyre" },
+      { label: "LinkedIn", ok: integ.linkedin_configured, section: "linkedin" },
+      { label: "Email", ok: integ.email_configured, section: "email" },
     ];
     document.getElementById("integrationDots").innerHTML = items
       .map(
         (i) =>
-          `<span class="integ-pill" title="${i.ok ? "Connected" : "Not configured in .env"}"><i class="dot ${i.ok ? "dot-green" : "dot-amber"}"></i>${escapeHtml(i.label)}</span>`
+          `<button type="button" class="integ-pill" data-goto-settings="${i.section}" title="${i.ok ? "Configured — open settings" : "Not configured — click to set up"}"><i class="dot ${i.ok ? "dot-green" : "dot-amber"}"></i>${escapeHtml(i.label)}</button>`
       )
       .join("");
   } catch {
@@ -203,7 +205,7 @@ function renderOverviewSummary(stats) {
     } else {
       const sourceLabel =
         state.platform === "all"
-          ? "across Naukri and Instahyre"
+          ? "across Naukri, Instahyre, and LinkedIn"
           : `on ${PLATFORM_LABELS[state.platform] || state.platform}`;
       const parts = [
         `<strong>${total}</strong> ${total === 1 ? "job" : "jobs"} tracked ${sourceLabel}`,
@@ -272,10 +274,11 @@ async function loadStats() {
 
   // Source totals
   const totals = stats.platform_totals || {};
-  const grandTotal = (totals.naukri || 0) + (totals.instahyre || 0) + (totals.manual || 0);
+  const grandTotal = (totals.naukri || 0) + (totals.instahyre || 0) + (totals.linkedin || 0) + (totals.manual || 0);
   setCountEl("platCountAll", grandTotal);
   setCountEl("platCountNaukri", totals.naukri || 0);
   setCountEl("platCountInstahyre", totals.instahyre || 0);
+  setCountEl("platCountLinkedin", totals.linkedin || 0);
 
   updateResultsCount();
 }
@@ -325,15 +328,20 @@ function renderJobs() {
       if (job.location) submeta.push(`<span>${escapeHtml(job.location)}</span>`);
       if (job.experience) submeta.push(`<span>${escapeHtml(job.experience)}</span>`);
       if (job.match_score) submeta.push(`<span class="match-pill">Match: ${escapeHtml(job.match_score)}</span>`);
-      if (job.recruiter_name) {
-        const recText = job.recruiter_role
-          ? `${escapeHtml(job.recruiter_name)} (${escapeHtml(job.recruiter_role)})`
-          : escapeHtml(job.recruiter_name);
-        submeta.push(
-          liUrl
-            ? `<span>Contact: ${recText} · <a class="inline-link" href="${escapeHtml(liUrl)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></span>`
-            : `<span>Contact: ${recText}</span>`
-        );
+      const team = parseHiringTeam(job);
+      if (team.length) {
+        const first = team[0];
+        const recText = first.role
+          ? `${escapeHtml(first.name)} (${escapeHtml(first.role)})`
+          : escapeHtml(first.name);
+        const liPart = first.profile_url
+          ? ` · <a class="inline-link" href="${escapeHtml(first.profile_url)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`
+          : "";
+        const morePart =
+          team.length > 1
+            ? ` · <button type="button" class="inline-team-btn" data-action="jd" data-id="${job.id}">+${team.length - 1} more (Referral DM)</button>`
+            : ` · <button type="button" class="inline-team-btn" data-action="jd" data-id="${job.id}">Referral DM</button>`;
+        submeta.push(`<span>Contact: ${recText}${liPart}${morePart}</span>`);
       }
 
       const noteParts = [];
@@ -382,21 +390,91 @@ function renderJobs() {
     .join("");
 }
 
+function parseHiringTeam(job) {
+  let list = [];
+  if (job && job.hiring_team) {
+    if (Array.isArray(job.hiring_team)) {
+      list = job.hiring_team;
+    } else if (typeof job.hiring_team === "string" && job.hiring_team.trim().startsWith("[")) {
+      try {
+        list = JSON.parse(job.hiring_team);
+      } catch {
+        list = [];
+      }
+    }
+  }
+  const normalized = list
+    .filter((m) => m && (m.name || m.profile_url))
+    .map((m) => ({
+      name: (m.name || "Hiring Contact").trim(),
+      role: (m.role || "").trim(),
+      profile_url: safeUrl(m.profile_url || m.linkedin_url || m.url || ""),
+    }));
+  if (!normalized.length && job && (job.recruiter_name || job.recruiter_linkedin)) {
+    normalized.push({
+      name: (job.recruiter_name || "Hiring Contact").trim(),
+      role: (job.recruiter_role || "").trim(),
+      profile_url: safeUrl(job.recruiter_linkedin || ""),
+    });
+  }
+  return normalized;
+}
+
+function buildReferralMessage(memberName, job) {
+  const first = (memberName || "").split(/\s+/)[0] || "there";
+  const role = job.title || "this role";
+  const company = job.company || "your team";
+  const link = safeUrl(job.external_url) || safeUrl(job.url) || "";
+  const linkPart = link ? ` (${link})` : "";
+  return `Hi ${first}, I came across the ${role} role at ${company}${linkPart} and my experience aligns closely with the requirements. Would you be open to referring me or pointing me to the right person on the hiring team? Thank you!`;
+}
+
 function openJdModal(job) {
   document.getElementById("jdModalTitle").textContent = job.title || "Job Description";
   document.getElementById("jdModalSubtitle").textContent = `${job.company || ""} · ${PLATFORM_LABELS[job.platform] || job.platform || ""}`;
 
   const recCard = document.getElementById("jdRecruiterCard");
-  if (job.recruiter_name) {
-    const liUrl = safeUrl(job.recruiter_linkedin);
+  const team = parseHiringTeam(job);
+  if (team.length) {
     recCard.classList.remove("hidden");
+    const rowsHtml = team
+      .map((member, idx) => {
+        const liBtn = member.profile_url
+          ? `<a class="btn btn-sm btn-link-li" href="${escapeHtml(member.profile_url)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`
+          : "";
+        return `
+          <div class="jd-team-row">
+            <div>
+              <div class="rec-name">${escapeHtml(member.name)}</div>
+              ${member.role ? `<div class="rec-role">${escapeHtml(member.role)}</div>` : ""}
+            </div>
+            <div class="jd-team-actions">
+              <button type="button" class="btn btn-sm btn-secondary" data-copy-referral="${idx}">Copy Referral DM</button>
+              ${liBtn}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
     recCard.innerHTML = `
-      <div>
-        <div class="rec-name">${escapeHtml(job.recruiter_name)}</div>
-        ${job.recruiter_role ? `<div class="rec-role">${escapeHtml(job.recruiter_role)}</div>` : ""}
+      <div class="jd-team-wrap">
+        <div class="jd-team-head">Hiring Team &amp; Referral Contacts (${team.length})</div>
+        ${rowsHtml}
       </div>
-      ${liUrl ? `<a class="btn btn-sm btn-link-li" href="${escapeHtml(liUrl)}" target="_blank" rel="noopener noreferrer">Open LinkedIn ↗</a>` : ""}
     `;
+    recCard.querySelectorAll("button[data-copy-referral]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const member = team[Number(btn.dataset.copyReferral)];
+        if (!member) return;
+        const msg = buildReferralMessage(member.name, job);
+        try {
+          await navigator.clipboard.writeText(msg);
+          showToast(`Referral DM copied for ${member.name}!`);
+        } catch {
+          showToast("Could not copy automatically — please copy manually.");
+        }
+      });
+    });
   } else {
     recCard.classList.add("hidden");
   }
@@ -525,25 +603,46 @@ function setPlatform(platform) {
   refreshAll().catch((err) => showToast(`Error: ${err.message}`));
 }
 
+const VIEW_SECTIONS = {
+  control: "controlView",
+  jobs: "jobsView",
+  calendar: "calendarView",
+  qa: "qaView",
+  email: "emailView",
+  settings: "settingsView",
+};
+
+// Views that don't depend on the platform (source) filter.
+const PLATFORM_AGNOSTIC_VIEWS = new Set(["control", "settings", "qa"]);
+
+function loadView(view) {
+  const loaders = {
+    control: () => loadControl(),
+    jobs: loadJobs,
+    calendar: loadCalendar,
+    qa: loadQa,
+    email: loadEmailPanel,
+    settings: loadSettings,
+  };
+  return (loaders[view] || (() => Promise.resolve()))();
+}
+
 function setActiveView(view, filter = null) {
+  if (!VIEW_SECTIONS[view]) view = "jobs";
   state.view = view;
   if (filter !== null) state.filter = filter;
 
-  document.getElementById("jobsView").classList.toggle("hidden", view !== "jobs");
-  document.getElementById("calendarView").classList.toggle("hidden", view !== "calendar");
-  document.getElementById("qaView").classList.toggle("hidden", view !== "qa");
-  document.getElementById("emailView").classList.toggle("hidden", view !== "email");
-
+  for (const [key, id] of Object.entries(VIEW_SECTIONS)) {
+    document.getElementById(id).classList.toggle("hidden", key !== view);
+  }
   document.querySelectorAll(".view-tab").forEach((tab) => {
     tab.classList.toggle("active", tab.dataset.view === view);
   });
+  document.querySelector(".platform-switcher").classList.toggle("is-inert", PLATFORM_AGNOSTIC_VIEWS.has(view));
+  if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
 
   updateFilterUi();
-
-  if (view === "jobs") loadJobs();
-  if (view === "calendar") loadCalendar();
-  if (view === "qa") loadQa();
-  if (view === "email") loadEmailPanel();
+  Promise.resolve(loadView(view)).catch((err) => showToast(`Error: ${err.message}`));
 }
 
 function formatPrettyDate(isoDate) {
@@ -736,10 +835,7 @@ function closeModal() {
 
 async function refreshAll() {
   await Promise.all([loadIntegrations(), loadStats()]);
-  if (state.view === "jobs") await loadJobs();
-  if (state.view === "calendar") await loadCalendar();
-  if (state.view === "qa") await loadQa();
-  if (state.view === "email") await loadEmailPanel();
+  await loadView(state.view);
 }
 
 function bindEvents() {
@@ -1126,5 +1222,14 @@ function bindEvents() {
   state.calSelectedDate = today;
   document.getElementById("emailDateInput").value = today;
   bindEvents();
-  refreshAll().catch((err) => showToast(`Failed to load dashboard: ${err.message}`));
+  bindControlEvents();
+  bindSettingsEvents();
+  window.addEventListener("hashchange", () => {
+    const view = location.hash.slice(1);
+    if (VIEW_SECTIONS[view] && view !== state.view) setActiveView(view);
+  });
+  setActiveView(VIEW_SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : "jobs");
+  Promise.all([loadIntegrations(), loadStats()]).catch((err) => showToast(`Failed to load dashboard: ${err.message}`));
+  // Keeps the header "bot running" indicator current on every view.
+  if (state.view !== "control") loadControl({ includeReadiness: false }).catch(() => scheduleRunPolling());
 })();

@@ -1,14 +1,11 @@
 import argparse
-import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
+from app.core.console import force_utf8_output
 
-from app.database.applications_db import import_legacy_reports, init_db
-from app.utils.email_digest import send_daily_digest
+force_utf8_output()
+
+from app.database.applications_db import import_legacy_reports, init_db  # noqa: E402
+from app.services.email_digest import send_daily_digest  # noqa: E402
 
 
 def main() -> int:

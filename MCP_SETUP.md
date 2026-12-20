@@ -1,6 +1,6 @@
 # AutoAI Job Tracker — MCP Server Setup (Claude & ChatGPT)
 
-Control your Naukri & Instahyre apply bots, inspect applications, update portal statuses, view calendar funnels, export CSVs, and send email digests directly from **Claude** or **ChatGPT**.
+Control your Naukri, Instahyre & LinkedIn apply bots, inspect applications, update portal statuses, view calendar funnels, export CSVs, and send email digests directly from **Claude** or **ChatGPT**.
 
 Entry point: `mcp_server.py` (supports `stdio`, `streamable-http`, and `sse`).
 
@@ -10,7 +10,7 @@ Entry point: `mcp_server.py` (supports `stdio`, `streamable-http`, and `sse`).
 
 ```bash
 cd /Users/harshdotcom/Downloads/Projects/01_Naukari_Bot/naukriAuto.Ai
-uv pip install --python .venv/bin/python "mcp>=1.12.0"
+uv pip install --python .venv/bin/python "mcp>=2.0.0"
 ```
 
 ---
@@ -74,8 +74,9 @@ ChatGPT requires a reachable HTTPS MCP endpoint (`streamable-http`).
 
 ### Bot Control (Runs safely in background with logs under `data/mcp_runs/`)
 - `get_integrations_status` — Check credentials & prerequisites (booleans only, never leaks secrets)
-- `start_naukri_apply` — Launch Naukri auto-apply bot (`main.py`)
+- `start_naukri_apply` — Launch Naukri auto-apply bot (`main.py`, optional `max_applications`)
 - `start_instahyre_apply` — Launch Instahyre bot (`dry_run=True` by default for safety)
+- `start_linkedin_apply` — Launch LinkedIn bot (`dry_run=True` by default; `easy_only` optional)
 - `get_bot_status` — Inspect active/recent runs and tail live logs
 - `stop_bot_run` — Gracefully terminate a running bot by `run_id`
 

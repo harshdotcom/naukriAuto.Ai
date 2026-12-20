@@ -1,23 +1,27 @@
+"""Run the Instahyre auto-apply bot. Usually launched from the dashboard's Control Center."""
+
 import argparse
 import asyncio
-import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except Exception:
-    pass
+from app.core.console import force_utf8_output
 
-from app.instahyre.runner import run_instahyre_bot
+force_utf8_output()
+
+from app.core.browser import BrowserUnavailable  # noqa: E402
+from app.platforms.instahyre.runner import run_instahyre_bot  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Instahyre automated application bot.")
-    parser.add_argument("--max", type=int, default=None, help="Maximum applications to submit in this run.")
-    parser.add_argument("--dry-run", action="store_true", help="Scrape recruiter, LinkedIn, and JD to dashboard without clicking Apply.")
+    parser.add_argument("--max", type=int, default=None, help="Maximum applications this run (default: INSTAHYRE_MAX_APPS).")
+    parser.add_argument("--dry-run", action="store_true", help="Scrape recruiter, LinkedIn and JD to the dashboard without clicking Apply.")
     args = parser.parse_args()
 
-    result = asyncio.run(run_instahyre_bot(max_applications=args.max, dry_run=args.dry_run))
+    try:
+        result = asyncio.run(run_instahyre_bot(max_applications=args.max, dry_run=args.dry_run))
+    except BrowserUnavailable as e:
+        print(f"❌ Instahyre AutoAI: {e}")
+        return 1
     return 0 if result.get("ok") else 1
 
 
