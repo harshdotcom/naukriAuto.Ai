@@ -8,7 +8,7 @@ const SECTION_NOTES = {
   ai: "Groq answers recruiter questionnaires from your resume. Create a key at console.groq.com.",
   naukri: "Used to sign in to Naukri. The bot applies to recommended jobs in batches of five.",
   instahyre: "Optional — leave the credentials blank and sign in yourself in the bot's browser window.",
-  linkedin: "Your LinkedIn session is kept in data/linkedin_session, so you normally sign in only once.",
+  linkedin: "Your LinkedIn sign-in is kept in the bot's browser profile (or your own Chrome in extension mode), so you normally sign in only once.",
   email: "For Gmail, use an App Password (Google Account → Security → App passwords), not your normal password.",
   server: "Used by the MCP server and for links inside digest emails.",
 };

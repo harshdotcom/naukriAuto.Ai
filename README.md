@@ -28,7 +28,7 @@ Built with Python, Playwright, LangChain, Groq, and zero-dependency stdlib servi
 
 ### LinkedIn Easy Apply Automation
 Integrated from [Zozo-bot](https://github.com/harshdotcom/Zozo-bot) and unified with the same disk DB, Groq LLM, and email digest:
-- **Persistent browser session**: Stores your login session locally in `data/linkedin_session/` (gitignored) so you don't have to repeat 2FA on every run.
+- **Persistent browser session**: Keeps your sign-in in the bot's local Chrome profile (`data/browser_profiles/`, gitignored), or uses your own Chrome in extension mode, so you don't have to repeat 2FA on every run.
 - **Mixed mode (default: 50 total jobs)**: Automatically removes `f_AL=true` from `LINKEDIN_JOB_LINK` so results include both **Easy Apply** and **external company-website** jobs (pass `--easy-only` to restrict to Easy Apply only).
 - **Curates non-Easy-Apply jobs**: Detects external `Apply` links/buttons, captures and unwraps the direct company career portal URL (when available), and saves them to `data/applications.db` under **Apply on Portal** alongside the LinkedIn link, JD, location, and hiring-team recruiter link.
 - **Dynamic AI form filler**: Reuses the shared Groq client (`app/ai/llm.py`) and your resume to answer Easy Apply text, numeric, dropdown, and radio questions, fills `PHONE_NUMBER` and `LINKEDIN_DEFAULT_LOCATION`, and unchecks `Follow company` before submitting.
