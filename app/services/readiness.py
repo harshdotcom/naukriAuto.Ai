@@ -7,7 +7,8 @@ Never exposes secret values — only whether they are set.
 from typing import Any
 
 from app.core import settings
-from app.core.browser import CHROME, browser_mode, chrome_executable
+from app.core.browser import CHROME, EXTENSION, browser_mode, chrome_executable
+from app.core.extension_relay import read_state as relay_state
 from app.core.paths import HUMAN_PROMPT_PATH, RESUME_PATH, SYSTEM_PROMPT_PATH
 
 
@@ -27,6 +28,10 @@ def _platform(checks: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _browser_check() -> dict[str, Any]:
+    if browser_mode() == EXTENSION:
+        state = relay_state()
+        return _check("AutoAI Bridge extension connected", bool(state and state.get("extension_connected")),
+                      hint="Install it: chrome://extensions → Developer mode → Load unpacked → extension/ · or Settings → Browser")
     if browser_mode() == CHROME:
         return _check("Google Chrome installed", chrome_executable() is not None,
                       hint="Install from google.com/chrome, or Settings → Browser")

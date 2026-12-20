@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 280px; margin: 0; padding: 16px; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #16150f; background: #faf9f6; }
+    h1 { margin: 0 0 12px; font: 400 19px Georgia, serif; }
+    .status { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #b3b0a6; }
+    .ok .dot { background: #2f5d40; }
+    .run .dot { background: #b7361c; }
+    p { margin: 8px 0 0; color: #55534a; }
+    button { margin-top: 12px; padding: 6px 12px; border: 1px solid #16150f; border-radius: 3px; background: #16150f; color: #fff; font: inherit; cursor: pointer; }
+    code { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>AutoAI Bridge</h1>
+  <div class="status" id="status"><i class="dot"></i><span id="label">Checking…</span></div>
+  <p id="detail"></p>
+  <button id="reconnect" hidden>Try again</button>
+  <script src="popup.js"></script>
+</body>
+</html>

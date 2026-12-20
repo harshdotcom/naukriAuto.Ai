@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
-from app.core import settings
+from app.core import extension_relay, settings
 from app.core.paths import DASHBOARD_STATIC_DIR, ensure_data_dirs
 from app.database.applications_db import (
     VALID_STATUSES,
@@ -435,6 +435,7 @@ def run_server(host: str = "127.0.0.1", port: int = 8787) -> None:
     ensure_data_dirs()
     init_db()
     import_legacy_reports()
+    extension_relay.start_in_background()
     server = ThreadingHTTPServer((host, port), DashboardHandler)
     print(f"🚀 AutoAI Dashboard running at http://{host}:{port}")
     print("   Configure, run and monitor every bot from the browser. Press Ctrl+C to stop.")

@@ -3,7 +3,7 @@
    Depends on helpers defined in app.js (api, escapeHtml, showToast, setActiveView). */
 
 const SECTION_NOTES = {
-  browser: "Google Chrome runs with its own AutoAI profile per site (data/browser_profiles/chrome), separate from your everyday Chrome, so sign-ins persist between runs. Sign in once in the bot's window if a site asks.",
+  browser: "Google Chrome: a separate AutoAI profile per site. My Chrome: your everyday Chrome and logins through the AutoAI Bridge extension (install it from the project's extension folder; the dashboard must be running). Bundled Chromium: Playwright's test browser.",
   profile: "Your resume and the prompts the AI uses to answer recruiter questions on your behalf.",
   ai: "Groq answers recruiter questionnaires from your resume. Create a key at console.groq.com.",
   naukri: "Used to sign in to Naukri. The bot applies to recommended jobs in batches of five.",

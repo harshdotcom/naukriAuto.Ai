@@ -105,6 +105,13 @@ playwright install chromium
 
 The bots drive your **real Google Chrome** by default (Settings → Browser). Install it from [google.com/chrome](https://www.google.com/chrome/). Each site gets its own AutoAI Chrome profile under `data/browser_profiles/chrome/`, separate from your everyday Chrome, so you only sign in (and pass any 2FA) once. To use Playwright's bundled Chromium instead, choose **Bundled Chromium** in Settings → Browser.
 
+**Optional — use your everyday Chrome (AutoAI Bridge extension).** To let the bots work in the Chrome you already use, with its existing logins:
+
+1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select this project's `extension/` folder.
+2. In Settings → Browser choose **My Chrome (AutoAI Bridge extension)**.
+
+The extension icon shows **ON** when connected to the dashboard and **RUN** while a bot works. Each run opens its own AutoAI window (your other tabs are never touched), only one run can use your Chrome at a time, and the dashboard must stay running. Chrome shows a "started debugging this browser" bar during a run; clicking **Cancel** on it stops the bot.
+
 ### 4. Start the dashboard and finish setup in the browser
 
 ```bash
@@ -137,7 +144,7 @@ Settings are saved to `.env` (created from scratch if missing; [.env.example](.e
 | `NAUKRI_MAX_EXPERIENCE_YEARS` | 3 | Skip Naukri jobs requiring more experience |
 | `INSTAHYRE_MAX_APPS` | 50 | Applications per Instahyre run |
 | `LINKEDIN_MAX_APPS` / `LINKEDIN_DAILY_EASY_LIMIT` | 50 / 20 | Jobs per run / Easy Apply submissions per day |
-| `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `chromium` = bundled Chromium |
+| `BROWSER` | `chrome` | `chrome` = installed Google Chrome with saved per-site profiles · `extension` = your everyday Chrome via the AutoAI Bridge extension · `chromium` = bundled Chromium |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used for questionnaire answers |
 | `SEND_DAILY_EMAIL` | false | Email the digest after every live run |
 
@@ -178,6 +185,7 @@ See [MCP_SETUP.md](MCP_SETUP.md).
 ├── mcp_server.py         # optional MCP server
 ├── send_daily_email.py   # one-shot digest (cron-friendly)
 ├── docs/ARCHITECTURE.md  # diagrams, flows, data model, API
+├── extension/            # AutoAI Bridge Chrome extension (optional "My Chrome" mode)
 ├── app/
 │   ├── core/             # paths, typed settings (.env), browser launcher, console, human-like input
 │   ├── ai/               # Groq client, answer generation, answer cache

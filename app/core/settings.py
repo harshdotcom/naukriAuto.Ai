@@ -57,7 +57,11 @@ SETTINGS: tuple[Setting, ...] = (
     # Browser
     Setting("BROWSER", "Browser the bots use", "browser", "select", "chrome",
             help="Choose Bundled Chromium if Google Chrome isn't installed.",
-            choices=(("chrome", "Google Chrome (installed on this computer)"), ("chromium", "Bundled Chromium (Playwright)"))),
+            choices=(
+                ("chrome", "Google Chrome — separate AutoAI profile"),
+                ("extension", "My Chrome (AutoAI Bridge extension)"),
+                ("chromium", "Bundled Chromium (Playwright)"),
+            )),
     # AI
     Setting("GROQ_API_KEY", "Groq API key", "ai", "secret", help="Used to answer recruiter questionnaires."),
     Setting("GROQ_MODEL", "Model", "ai", default="openai/gpt-oss-120b", help="Any chat model id available on Groq."),
