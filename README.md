@@ -22,6 +22,14 @@ answers recruiter questions from your resume, and keeps every application in one
 
 <sub>Screenshots use a fictional sample profile; company and recruiter names are made up.</sub>
 
+<br /><br />
+
+<video src="docs/assets/video/autoai-demo.mp4" controls playsinline poster="docs/assets/img/hero-dark.png" width="100%">
+  <a href="docs/assets/video/autoai-demo.mp4">Watch the AutoAI 3D demo video (MP4, 35s)</a>
+</video>
+
+<sub>🎬 <b><a href="docs/assets/video/autoai-demo.mp4">Watch / download the 35s 3D demo video</a></b> — also embedded on the <a href="https://harshdotcom.github.io/naukriAuto.Ai/">landing page</a>.</sub>
+
 </div>
 
 ---

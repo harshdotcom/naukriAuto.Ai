@@ -188,7 +188,7 @@ h3 { font-weight: 500; letter-spacing: -0.02em; }
   background: linear-gradient(160deg, #26262b, #0d0d10 40%, #18181c);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset, 0 40px 120px -30px rgba(139, 108, 255, 0.25), 0 30px 80px rgba(0, 0, 0, 0.7);
 }
-.bezel img { border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); }
+.bezel img, .bezel video { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); background: #050507; }
 
 /* ---------------------------------------------------------------- how it works: layers */
 .how { padding: clamp(60px, 8vw, 110px) 0; }
