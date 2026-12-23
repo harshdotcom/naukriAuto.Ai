@@ -175,15 +175,18 @@ Then go to **[http://127.0.0.1:8787](http://127.0.0.1:8787)**.
 
 - **Remembered session:** your sign-in is kept in the bot's Chrome profile (`data/browser_profiles/`), so you don't repeat 2FA every run.
 - **Mixed mode:** includes both Easy Apply and company-site jobs from your search URL (`--easy-only` limits it to Easy Apply).
-- **Company-site jobs:** saved under **Needs Portal** with the direct careers link, the job description and the hiring-team contact.
-- **AI form filler:** answers text, number, dropdown and radio questions from your resume, and fills in your phone and location.
-- **Hiring team:** saves "Meet the hiring team" names and LinkedIn profiles, and can send a personal connection note (`AUTO_CONNECT_HIRING_TEAM`).
-- **Daily cap:** `LINKEDIN_DAILY_EASY_LIMIT` keeps Easy Apply volume modest.
+- **2026 UI & Easy Apply `<dialog open>` support:** targets the job card's `Easy Apply to this job` button directly (never the search filter pill), scopes all form inputs strictly inside the active `<dialog open>` modal, matches `Next` / `Review` / `Submit application` by accessible role and text, and confirms submission before marking a job applied.
+- **Company-site jobs:** unwraps `/safety/go/?url=...` to save the direct careers link, clicks external `Apply` in live mode so LinkedIn moves the job to **In progress → Clicked apply**, and stores it under **Needs Portal** with the JD and hiring-team contacts.
+- **AI form filler:** answers text, number, dropdown and radio questions from your resume, fills in your phone and location, skips pre-selected resumes, and stops cleanly on stuck validation steps. *(Tip: make sure every LinkedIn Work experience entry has start/end dates — LinkedIn blocks Step 3 if one is blank.)*
+- **Hiring team & referrals:** saves all contacts from *"People you can reach out to"* / *"Meet the hiring team"* (name, role and `/in/` profile URL) with one-click **Copy Referral DM** in the dashboard, and can send personal connection notes (`AUTO_CONNECT_HIRING_TEAM`).
+- **Daily cap & pacing:** `LINKEDIN_DAILY_EASY_LIMIT` keeps Easy Apply volume modest, with randomized delays, cooldown breaks, and immediate stop on any security checkpoint.
 
 </details>
 
 <details>
 <summary><b>YC Work at a Startup</b>: Bengaluru, Gurugram and India-friendly Remote roles at YC startups</summary>
+
+- **Links:** browse hiring startups at [workatastartup.com/companies](https://www.workatastartup.com/companies) or the full directory at [ycombinator.com/companies](https://www.ycombinator.com/companies).
 
 - **Sign in once:** YC uses an emailed sign-in link, so there's no password to store. The first run opens YC's sign-in page in the bot's browser window. Enter your email, then open the link from the email **in that same window** (paste it into its address bar). The session is kept for later runs. In extension mode it's your own Chrome, so the link just works.
 - **Precise location filter** (`YC_LOCATIONS`): keeps **Bengaluru** (or Bangalore), **Gurugram** (or Gurgaon), and **Remote** only when it's unrestricted or open to India. "Remote (US)" or "Remote (Dallas, TX, US)" are skipped.
