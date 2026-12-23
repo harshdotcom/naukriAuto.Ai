@@ -784,4 +784,218 @@
       }
     });
   });
+
+  /* ------------------------------------------------------------ 3D ASCII footer torus & wordmark tilt */
+  const fFooter = $(".footer");
+  const fCanvas = $(".footer-ascii3d");
+  const fWord = $(".footer-wordmark");
+  if (fFooter && fCanvas) {
+    const ctx = fCanvas.getContext("2d");
+    const GLYPHS = ".:;~=+*#%8@$";
+    const PARTICLES = Array.from({ length: 180 }, (_, i) => {
+      const a = (i * 2.399963) % (Math.PI * 2);
+      const r = 1.6 + ((i * 37) % 100) / 48;
+      return {
+        a,
+        r,
+        y: (((i * 73) % 100) / 50 - 1) * 1.45,
+        speed: 0.14 + ((i * 19) % 10) * 0.018,
+        hue: i % 3 === 0 ? "orange" : i % 2 === 0 ? "violet" : "blue",
+        size: 10 + (i % 4),
+      };
+    });
+
+    let cw = 1, ch = 1, dpr = 1;
+    let inView = true;
+    let rafId = 0;
+    let mx = 0, my = 0;       // target normalized pointer [-1, 1]
+    let px = 0, py = 0;       // smoothed pointer
+    let startTime = performance.now();
+
+    function resize() {
+      const rect = fCanvas.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(1, Math.round(rect.width));
+      ch = Math.max(1, Math.round(rect.height));
+      fCanvas.width = Math.round(cw * dpr);
+      fCanvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawFrame(now) {
+      const t = (now - startTime) * 0.001;
+      px += (mx - px) * 0.06;
+      py += (my - py) * 0.06;
+
+      if (fWord && !reduceMotion) {
+        fWord.style.setProperty("--fx", `${(-py * 8.5).toFixed(2)}deg`);
+        fWord.style.setProperty("--fy", `${(px * 9.5).toFixed(2)}deg`);
+      }
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const cell = cw < 700 ? 14 : 16;
+      const cols = Math.floor(cw / cell);
+      const rows = Math.floor(ch / cell);
+
+      // 3D Torus rotation angles (gentle continuous motion + mouse tilt)
+      const ax = 0.58 + py * 0.44 + Math.sin(t * 0.35) * 0.14;
+      const az = t * 0.34 + px * 0.68;
+      const cax = Math.cos(ax), sax = Math.sin(ax);
+      const caz = Math.cos(az), saz = Math.sin(az);
+
+      // Subtle background ASCII grid texture (matches memorable.sh aesthetic)
+      ctx.font = `600 ${cw < 700 ? 11 : 13}px "Geist Mono", ui-monospace, monospace`;
+      const cx = cw * 0.5;
+      const cy = ch * 0.54;
+      const scaleX = Math.min(cw * 0.62, 760);
+      const scaleY = Math.min(ch * 0.92, 390);
+
+      // Layer 1: volumetric 3D ASCII torus surface sampled in screen space
+      const zbuf = new Float32Array(cols * rows);
+      const lumBuf = new Float32Array(cols * rows);
+      const colBuf = new Uint8Array(cols * rows); // 0=violet, 1=blue, 2=orange
+
+      const uStep = 0.095;
+      const vStep = 0.18;
+      const R = 2.15;
+      const r = 0.92;
+      for (let u = 0; u < Math.PI * 2; u += uStep) {
+        const cu = Math.cos(u), su = Math.sin(u);
+        for (let v = 0; v < Math.PI * 2; v += vStep) {
+          const cv = Math.cos(v), sv = Math.sin(v);
+          const ox = (R + r * cv) * cu;
+          const oy = (R + r * cv) * su;
+          const oz = r * sv;
+
+          // Rotate Z then X
+          const x1 = ox * caz - oy * saz;
+          const y1 = ox * saz + oy * caz;
+          const y2 = y1 * cax - oz * sax;
+          const z2 = y1 * sax + oz * cax;
+
+          const depth = z2 + 4.7;
+          if (depth <= 0.6) continue;
+          const inv = 1 / depth;
+          const sx = Math.round(((cx + x1 * scaleX * 1.5 * inv) / cell));
+          const sy = Math.round(((cy + y2 * scaleY * 1.95 * inv) / cell));
+          if (sx < 0 || sx >= cols || sy < 0 || sy >= rows) continue;
+
+          // Rotate surface normal for specular 3D lighting
+          const nx = cv * cu, ny = cv * su, nz = sv;
+          const nx1 = nx * caz - ny * saz;
+          const ny1 = nx * saz + ny * caz;
+          const ny2 = ny1 * cax - nz * sax;
+          const nz2 = ny1 * sax + nz * cax;
+
+          const lum = Math.max(0, nx1 * -0.3 + ny2 * -0.4 + nz2 * 0.86);
+          const idx = sy * cols + sx;
+          if (inv > zbuf[idx]) {
+            zbuf[idx] = inv;
+            lumBuf[idx] = 0.22 + lum * 0.78;
+            const wave = Math.sin(u * 2 + v - t * 0.95);
+            colBuf[idx] = wave > 0.48 ? 2 : wave < -0.25 ? 1 : 0;
+          }
+        }
+      }
+
+      for (let ry = 0; ry < rows; ry++) {
+        for (let rx = 0; rx < cols; rx++) {
+          const idx = ry * cols + rx;
+          const lum = lumBuf[idx];
+          const pxPos = rx * cell + cell * 0.5;
+          const pyPos = ry * cell + cell * 0.5;
+
+          if (lum > 0.01) {
+            const gi = Math.min(GLYPHS.length - 1, Math.floor(lum * (GLYPHS.length - 1)));
+            const alpha = Math.min(1, 0.22 + lum * 0.78);
+            const cType = colBuf[idx];
+            ctx.fillStyle =
+              cType === 2
+                ? `rgba(240, 131, 75, ${alpha.toFixed(3)})`
+                : cType === 1
+                ? `rgba(110, 168, 255, ${alpha.toFixed(3)})`
+                : `rgba(165, 132, 255, ${alpha.toFixed(3)})`;
+            ctx.fillText(GLYPHS[gi], pxPos, pyPos);
+          } else {
+            // Wide subtle ambient ASCII matrix field
+            const dist = Math.hypot((pxPos - cx) / (cw * 0.56), (pyPos - cy) / (ch * 0.64));
+            if (dist < 1.15 && (rx * 11 + ry * 7) % 2 === 0) {
+              const pulse = 0.45 + 0.55 * Math.sin(t * 1.15 + rx * 0.28 + ry * 0.41);
+              const fa = (1 - dist / 1.15) * 0.22 * pulse;
+              if (fa > 0.02) {
+                ctx.fillStyle =
+                  (rx + ry) % 5 === 0
+                    ? `rgba(240, 131, 75, ${(fa * 0.85).toFixed(3)})`
+                    : (rx + ry) % 3 === 0
+                    ? `rgba(110, 168, 255, ${fa.toFixed(3)})`
+                    : `rgba(139, 108, 255, ${fa.toFixed(3)})`;
+                ctx.fillText(GLYPHS[(rx * 3 + ry + Math.floor(t * 2.2)) % GLYPHS.length], pxPos, pyPos);
+              }
+            }
+          }
+        }
+      }
+
+      // Layer 2: Orbiting 3D glowing glyph nodes
+      for (const p of PARTICLES) {
+        const ang = p.a + t * p.speed + px * 0.55;
+        const ox = Math.cos(ang) * p.r;
+        const oz = Math.sin(ang) * p.r;
+        const oy = p.y * 0.72 + Math.sin(t * 0.7 + p.a * 2) * 0.12;
+        const depth = oz + 4.4;
+        if (depth < 0.8) continue;
+        const inv = 1 / depth;
+        const sx = cx + ox * scaleX * 1.25 * inv;
+        const sy = cy + oy * scaleY * 1.15 * inv;
+        if (sx < -20 || sx > cw + 20 || sy < -20 || sy > ch + 20) continue;
+        const alpha = Math.min(0.65, Math.max(0.08, (inv - 0.14) * 2.2));
+        ctx.fillStyle =
+          p.hue === "orange"
+            ? `rgba(240, 131, 75, ${alpha.toFixed(3)})`
+            : p.hue === "blue"
+            ? `rgba(95, 212, 194, ${alpha.toFixed(3)})`
+            : `rgba(196, 178, 255, ${alpha.toFixed(3)})`;
+        ctx.fillRect(sx, sy, Math.max(1.5, inv * 7), Math.max(1.5, inv * 7));
+      }
+
+      if (!reduceMotion && inView) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    }
+
+    function startLoop() {
+      if (rafId || reduceMotion) return;
+      rafId = requestAnimationFrame(drawFrame);
+    }
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    fFooter.addEventListener("pointermove", (e) => {
+      const r = fFooter.getBoundingClientRect();
+      mx = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+      my = ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1;
+    });
+    fFooter.addEventListener("pointerleave", () => { mx = 0; my = 0; });
+
+    window.addEventListener("resize", () => {
+      resize();
+      if (reduceMotion) drawFrame(performance.now());
+    });
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView) startLoop();
+      else stopLoop();
+    }, { threshold: 0.05 }).observe(fFooter);
+
+    resize();
+    if (reduceMotion) drawFrame(performance.now());
+    else startLoop();
+  }
 })();
