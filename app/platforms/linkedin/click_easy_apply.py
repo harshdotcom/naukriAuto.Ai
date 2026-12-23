@@ -3,11 +3,12 @@ from urllib.parse import parse_qs, unquote, urlparse
 from app.platforms.linkedin.daily_limit import DailySubmissionLimitReached, stop_if_daily_submission_limit_visible
 from app.core.human import human_delay
 
+# Exact 2026 Easy Apply button selector on the job detail card — intentionally excludes the
+# "Easy Apply" search filter pill at the top of the page.
 EASY_APPLY_SELECTOR = (
-    "button[aria-label*='Easy Apply' i]:visible, "
-    "a[aria-label*='Easy Apply' i]:visible, "
-    "button:has-text('Easy Apply'):visible, "
-    "a:has-text('Easy Apply'):visible, "
+    "button[aria-label='Easy Apply to this job']:visible, "
+    "button[aria-label^='Easy Apply to ']:visible, "
+    "a[aria-label^='Easy Apply to ']:visible, "
     ".jobs-apply-button:visible"
 )
 
@@ -18,6 +19,8 @@ EXTERNAL_APPLY_SELECTOR = (
     "button[aria-label='Apply on company website']:visible, "
     "a.jobs-apply-button:visible"
 )
+
+DIALOG_ROOT_SELECTOR = "dialog[open], [role='dialog'], .jobs-easy-apply-modal, .artdeco-modal"
 
 
 def _unwrap_external_url(raw_url: str) -> str:
@@ -41,6 +44,14 @@ def _unwrap_external_url(raw_url: str) -> str:
     except Exception:
         pass
     return ""
+
+
+async def _has_easy_apply_dialog(page) -> bool:
+    try:
+        dlg = page.locator(DIALOG_ROOT_SELECTOR).first
+        return await dlg.count() > 0 and await dlg.is_visible(timeout=800)
+    except Exception:
+        return False
 
 
 async def inspect_apply_button(page) -> tuple[str, str]:
@@ -76,7 +87,7 @@ async def inspect_apply_button(page) -> tuple[str, str]:
     except Exception:
         pass
 
-    # 2. Check Easy Apply button (new semantic selectors + classic .jobs-apply-button)
+    # 2. Check Easy Apply button (strictly job-detail button, never the search filter pill!)
     apply_loc = page.locator(EASY_APPLY_SELECTOR).first
     try:
         await apply_loc.wait_for(state="visible", timeout=6000)
@@ -184,9 +195,9 @@ async def click_easy_apply(page) -> bool:
         if "easy apply" not in btn_text and "easy apply" not in btn_aria:
             return False
 
-        await human_delay(1.5, 3.0)
+        await human_delay(1.2, 2.5)
         await apply_button.click()
-        print("✅ LinkedIn AutoAI: Clicked 'Easy Apply'.")
+        print("✅ LinkedIn AutoAI: Clicked 'Easy Apply to this job'.")
         await stop_if_daily_submission_limit_visible(page)
     except DailySubmissionLimitReached:
         raise
@@ -195,10 +206,11 @@ async def click_easy_apply(page) -> bool:
         print(f"⚠️ LinkedIn AutoAI: Easy Apply button not found/clickable: {e}")
         return False
 
+    # Handle optional "Continue applying" modal
     try:
         continue_btn = page.get_by_role("button", name="Continue applying").locator("visible=true").first
-        await continue_btn.wait_for(state="visible", timeout=2500)
-        await human_delay(0.8, 1.5)
+        await continue_btn.wait_for(state="visible", timeout=2000)
+        await human_delay(0.6, 1.2)
         await continue_btn.click()
         print("✅ LinkedIn AutoAI: Clicked 'Continue applying'.")
         await stop_if_daily_submission_limit_visible(page)
@@ -207,6 +219,13 @@ async def click_easy_apply(page) -> bool:
     except Exception:
         pass
 
-    await human_delay(2, 4)
-    await stop_if_daily_submission_limit_visible(page)
-    return True
+    # Verify the Easy Apply <dialog open> actually opened before proceeding
+    for _ in range(10):
+        if await _has_easy_apply_dialog(page):
+            await human_delay(0.8, 1.4)
+            await stop_if_daily_submission_limit_visible(page)
+            return True
+        await page.wait_for_timeout(400)
+
+    print("⚠️ LinkedIn AutoAI: Easy Apply dialog did not open after clicking the button.")
+    return False
