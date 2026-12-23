@@ -146,7 +146,7 @@ Then go to **[http://127.0.0.1:8787](http://127.0.0.1:8787)**.
 
 ## 🔒 Privacy
 
-- **Not a hosted service.** Everything runs on your computer, and your history lives in a local SQLite database (`data/applications.db`).
+- **Not a hosted service.** Everything runs on your computer, and your history lives in a local SQLite database (`data/applications.db`), or in your own Postgres/Neon database if you set `NEONDB` in `.env` (copy existing data over with `.venv/bin/python scripts/migrate_to_neon.py`).
 - **Passwords stay local** in a `.env` file and are **never sent back to the browser**: the Settings page only shows whether one is saved.
 - **Minimal sharing:** only the recruiter question and your resume go to Groq to draft an answer. Digest emails go out through **your own** email account.
 
@@ -164,7 +164,7 @@ Then go to **[http://127.0.0.1:8787](http://127.0.0.1:8787)**.
 - **Company-site and walk-in jobs:** reads Naukri's own job data, so jobs without quick apply are saved under **Needs Portal** with direct links instead of being skipped.
 - **External redirects:** captures the company careers page when an apply redirects away from Naukri.
 - **AI questionnaires:** answers recruiter questions with Groq from your resume. A local cache makes repeated questions instant and consistent.
-- **Reports:** JSON and Excel summaries in `data/reports/`; every job is saved as it happens to `data/applications.db`.
+- **Reports:** JSON and Excel summaries in `data/reports/`; every job is saved as it happens to `data/applications.db` (or Neon when `NEONDB` is set).
 - **Filter:** skips jobs that need more than `NAUKRI_MAX_EXPERIENCE_YEARS`.
 
 </details>
@@ -313,7 +313,7 @@ python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com
     └── mcp/              MCP tools over the same services
 ```
 
-**Tech:** Python · Playwright · LangChain + Groq · SQLite · a dependency-free web dashboard (Python's built-in HTTP server and plain JavaScript). See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for diagrams, bot flowcharts, the data model and the API.
+**Tech:** Python · Playwright · LangChain + Groq · SQLite or Postgres (Neon) · a dependency-free web dashboard (Python's built-in HTTP server and plain JavaScript). See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for diagrams, bot flowcharts, the data model and the API.
 
 ---
 

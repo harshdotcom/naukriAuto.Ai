@@ -102,6 +102,8 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("CONNECTION_NOTE_TEMPLATE", "Connection note", "linkedin", "textarea", DEFAULT_CONNECTION_NOTE,
             help="Placeholders: {name}, {job_title}, {company}."),
     # YC Work at a Startup
+    Setting("YC_EMAIL", "Email / username", "yc", "email", help="Optional — leave blank to sign in manually in the browser. Also reads YCOMBIUSERNAME."),
+    Setting("YC_PASSWORD", "Password", "yc", "secret", help="Optional — also reads YCOMBIPASSWORD."),
     Setting("YC_COMPANIES_URLS", "Companies search URLs", "yc", "textarea", YC_DEFAULT_COMPANIES_URLS,
             help="One per line. Set filters on workatastartup.com/companies while signed in and paste the URL. "
                  "Companies from every URL are scanned in turn; the location filter below decides which jobs are kept."),
