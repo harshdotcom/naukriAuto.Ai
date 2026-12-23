@@ -24,7 +24,7 @@ answers recruiter questions from your resume, and keeps every application in one
 
 <br /><br />
 
-<video src="docs/assets/video/autoai-demo.mp4" controls playsinline poster="docs/assets/img/hero-dark.png" width="100%">
+<video src="docs/assets/video/autoai-demo.mp4" controls playsinline poster="docs/assets/video/autoai-demo-poster.jpg" width="100%">
   <a href="docs/assets/video/autoai-demo.mp4">Watch the AutoAI 3D demo video (MP4, 35s)</a>
 </video>
 

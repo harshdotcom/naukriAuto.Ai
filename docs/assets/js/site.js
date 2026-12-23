@@ -998,4 +998,23 @@
     if (reduceMotion) drawFrame(performance.now());
     else startLoop();
   }
+
+  /* ------------------------------------------------------------ Promo video play overlay */
+  const promoVideo = $("#promo-video");
+  const promoOverlay = $(".video-play");
+  if (promoVideo && promoOverlay) {
+    const syncOverlay = () => promoOverlay.classList.toggle("is-hidden", !promoVideo.paused && !promoVideo.ended);
+    promoVideo.addEventListener("play", syncOverlay);
+    promoVideo.addEventListener("pause", syncOverlay);
+    promoVideo.addEventListener("ended", syncOverlay);
+    $$("[data-play-promo]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        promoVideo.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        promoVideo.muted = false;
+        const p = promoVideo.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      });
+    });
+  }
 })();

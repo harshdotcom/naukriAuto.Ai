@@ -99,21 +99,28 @@
         <div class="film-copy">
           <h2 id="film-title" class="blur-in">Apply To Jobs While You Do Anything Else.</h2>
           <p>Press Start once. The bots work in a real Chrome window; you watch the ledger fill.</p>
-          <a class="btn btn-solid btn-sm" href="#watch">Watch it work <span class="chev" aria-hidden="true">›</span></a>
+          <a class="btn btn-solid btn-sm" href="#promo-video" data-play-promo>Watch promo (0:35) <span class="chev" aria-hidden="true">›</span></a>
         </div>
         <figure class="bezel reveal">
-          <video
-            src="assets/video/autoai-demo.mp4"
-            poster="assets/img/hero-dark.png"
-            width="1920"
-            height="1080"
-            controls
-            playsinline
-            preload="metadata"
-            aria-label="AutoAI Job Tracker 3D demo video showing how it automates Naukri, Instahyre, LinkedIn and YC Work at a Startup applications."
-          >
-            <img src="assets/img/hero-dark.png" width="2880" height="1800" alt="AutoAI dashboard in dark mode: the Applications view lists tracked jobs with their source, status and recruiter contact." />
-          </video>
+          <div class="video-wrap">
+            <video
+              id="promo-video"
+              src="assets/video/autoai-demo.mp4"
+              poster="assets/video/autoai-demo-poster.jpg"
+              width="1920"
+              height="1080"
+              controls
+              playsinline
+              preload="metadata"
+              aria-label="AutoAI Job Tracker 3D demo video showing how it automates Naukri, Instahyre, LinkedIn and YC Work at a Startup applications."
+            >
+              <img src="assets/video/autoai-demo-poster.jpg" width="1920" height="1080" alt="AutoAI 3D demo video: Your Job Hunt, On Autopilot." />
+            </video>
+            <button class="video-play" type="button" data-play-promo aria-label="Play 35-second promo video with sound">
+              <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+              <span class="play-label">Play Promo · 0:35</span>
+            </button>
+          </div>
         </figure>
       </div>
     </section>

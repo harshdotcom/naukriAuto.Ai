@@ -189,6 +189,29 @@ h3 { font-weight: 500; letter-spacing: -0.02em; }
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset, 0 40px 120px -30px rgba(139, 108, 255, 0.25), 0 30px 80px rgba(0, 0, 0, 0.7);
 }
 .bezel img, .bezel video { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); background: #050507; }
+.video-wrap { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #050507; }
+.video-wrap video { width: 100%; height: 100%; object-fit: cover; }
+.video-play {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
+  border: 0; padding: 0 0 64px; cursor: pointer; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 40%, rgba(0, 0, 0, 0.52) 100%);
+  color: #fff; transition: opacity 0.28s var(--ease), background 0.28s var(--ease);
+}
+.video-play:hover { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.02) 30%, rgba(240, 131, 75, 0.18) 100%); }
+.video-play.is-hidden { opacity: 0; pointer-events: none; }
+.play-ring {
+  width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(16, 16, 20, 0.82); border: 1.5px solid rgba(240, 131, 75, 0.92);
+  box-shadow: 0 0 0 8px rgba(240, 131, 75, 0.16), 0 14px 38px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s;
+}
+.play-ring svg { width: 24px; height: 24px; transform: translateX(2px); color: #fff; }
+.video-play:hover .play-ring { transform: scale(1.08); background: rgba(240, 131, 75, 0.92); box-shadow: 0 0 0 14px rgba(240, 131, 75, 0.22), 0 18px 48px rgba(0, 0, 0, 0.7); }
+.play-label {
+  padding: 6px 14px; border-radius: 999px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;
+  background: rgba(12, 12, 16, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
 
 /* ---------------------------------------------------------------- how it works: layers */
 .how { padding: clamp(60px, 8vw, 110px) 0; }
