@@ -259,70 +259,82 @@ async def send_connection_requests(
     company: str,
     note_template: str,
 ) -> list[dict]:
-    """Optionally send connection requests to extracted hiring team members."""
+    """Optionally send connection requests to extracted hiring team members.
+
+    Reuses a single tab across all members in the batch instead of opening/closing
+    a new foreground tab for each person (prevents macOS Space/display switching).
+    """
     results = []
-    for member in members:
-        name = member["name"]
-        first_name = name.split()[0] if name else "there"
-        profile_url = member["profile_url"]
-        note = note_template.format(name=first_name, job_title=job_title, company=company)[:300]
+    if not members:
+        return results
 
-        profile_page = await page.context.new_page()
-        status = "Not sent"
-        try:
-            await profile_page.goto(profile_url, wait_until="domcontentloaded", timeout=60000)
-            await human_delay(2.5, 4.0)
+    profile_page = await page.context.new_page()
+    try:
+        for member in members:
+            name = member["name"]
+            first_name = name.split()[0] if name else "there"
+            profile_url = member["profile_url"]
+            note = note_template.format(name=first_name, job_title=job_title, company=company)[:300]
 
-            if await profile_page.locator(f"{PROFILE_TOP_CARD} button:has-text('Pending'):visible").count() > 0:
-                status = "Pending"
-            elif await profile_page.locator(f"{PROFILE_TOP_CARD} span:has-text('1st'):visible").count() > 0:
-                status = "Already connected"
-            else:
-                direct_connect = profile_page.locator(
-                    f"{PROFILE_TOP_CARD} button[aria-label*='Invite' i][aria-label*='connect' i]:visible, "
-                    f"{PROFILE_TOP_CARD} button:has-text('Connect'):visible"
-                )
-                clicked = await _click_first(direct_connect, timeout=4000)
-                if not clicked:
-                    more_btn = profile_page.locator(
-                        f"{PROFILE_TOP_CARD} button[aria-label*='More actions' i]:visible, "
-                        f"{PROFILE_TOP_CARD} button:has-text('More'):visible"
-                    )
-                    if await _click_first(more_btn, timeout=3500):
-                        await human_delay(0.8, 1.5)
-                        menu_connect = profile_page.locator(
-                            "[role='menuitem']:has-text('Connect'):visible, "
-                            "[role='menu'] a[href*='custom-invite']:visible"
-                        )
-                        clicked = await _click_first(menu_connect, timeout=3500)
+            status = "Not sent"
+            try:
+                await profile_page.goto(profile_url, wait_until="domcontentloaded", timeout=60000)
+                await human_delay(2.5, 4.0)
 
-                if clicked:
-                    if note:
-                        try:
-                            add_note = profile_page.locator("button:has-text('Add a note'):visible").first
-                            await add_note.wait_for(state="visible", timeout=3500)
-                            await add_note.click()
-                            box = profile_page.locator("textarea#custom-message:visible, div.artdeco-modal textarea:visible").first
-                            await box.wait_for(state="visible", timeout=4000)
-                            await box.click()
-                            await human_typing(box, note)
-                        except Exception:
-                            pass
-                    send_btn = profile_page.locator(
-                        "button:text-is('Send invitation'):visible, "
-                        "button:text-is('Send now'):visible, "
-                        "button:text-is('Send without a note'):visible, "
-                        "button[aria-label='Send now']:visible"
-                    )
-                    status = "Sent" if await _click_first(send_btn, timeout=5000) else "Could not send"
+                if await profile_page.locator(f"{PROFILE_TOP_CARD} button:has-text('Pending'):visible").count() > 0:
+                    status = "Pending"
+                elif await profile_page.locator(f"{PROFILE_TOP_CARD} span:has-text('1st'):visible").count() > 0:
+                    status = "Already connected"
                 else:
-                    status = "Connect button not found"
-            print(f"🤝 LinkedIn AutoAI: Hiring team '{name}' -> {status}")
-        except Exception as e:
-            status = f"Error: {e}"
-            print(f"⚠️ LinkedIn AutoAI: Could not connect with {name}: {e}")
-        finally:
-            results.append({**member, "status": status})
-            await human_delay(1, 2)
+                    direct_connect = profile_page.locator(
+                        f"{PROFILE_TOP_CARD} button[aria-label*='Invite' i][aria-label*='connect' i]:visible, "
+                        f"{PROFILE_TOP_CARD} button:has-text('Connect'):visible"
+                    )
+                    clicked = await _click_first(direct_connect, timeout=4000)
+                    if not clicked:
+                        more_btn = profile_page.locator(
+                            f"{PROFILE_TOP_CARD} button[aria-label*='More actions' i]:visible, "
+                            f"{PROFILE_TOP_CARD} button:has-text('More'):visible"
+                        )
+                        if await _click_first(more_btn, timeout=3500):
+                            await human_delay(0.8, 1.5)
+                            menu_connect = profile_page.locator(
+                                "[role='menuitem']:has-text('Connect'):visible, "
+                                "[role='menu'] a[href*='custom-invite']:visible"
+                            )
+                            clicked = await _click_first(menu_connect, timeout=3500)
+
+                    if clicked:
+                        if note:
+                            try:
+                                add_note = profile_page.locator("button:has-text('Add a note'):visible").first
+                                await add_note.wait_for(state="visible", timeout=3500)
+                                await add_note.click()
+                                box = profile_page.locator("textarea#custom-message:visible, div.artdeco-modal textarea:visible").first
+                                await box.wait_for(state="visible", timeout=4000)
+                                await box.click()
+                                await human_typing(box, note)
+                            except Exception:
+                                pass
+                        send_btn = profile_page.locator(
+                            "button:text-is('Send invitation'):visible, "
+                            "button:text-is('Send now'):visible, "
+                            "button:text-is('Send without a note'):visible, "
+                            "button[aria-label='Send now']:visible"
+                        )
+                        status = "Sent" if await _click_first(send_btn, timeout=5000) else "Could not send"
+                    else:
+                        status = "Connect button not found"
+                print(f"🤝 LinkedIn AutoAI: Hiring team '{name}' -> {status}")
+            except Exception as e:
+                status = f"Error: {e}"
+                print(f"⚠️ LinkedIn AutoAI: Could not connect with {name}: {e}")
+            finally:
+                results.append({**member, "status": status})
+                await human_delay(1, 2)
+    finally:
+        try:
             await profile_page.close()
+        except Exception:
+            pass
     return results

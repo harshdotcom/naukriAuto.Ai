@@ -1,3 +1,4 @@
+import sys
 from urllib.parse import parse_qs, unquote, urlparse
 
 from app.platforms.linkedin.daily_limit import DailySubmissionLimitReached, stop_if_daily_submission_limit_visible
@@ -133,44 +134,103 @@ async def capture_external_apply_url(page, direct_href: str = "", trigger_click:
 
     context = page.context
     opened_tabs = []
+    bg_modifier = "Meta" if sys.platform == "darwin" else "Control"
 
     def _on_new_page(new_page):
         opened_tabs.append(new_page)
 
+    # Suppress foreground popups/new tabs while still letting LinkedIn's React click handler
+    # fire and record "In progress -> Clicked apply" (prevents macOS Space/display switching!).
+    await page.evaluate(
+        """() => {
+            window.__autoai_orig_open = window.open;
+            window.__autoai_captured_urls = [];
+            window.open = function(url) {
+                if (url) window.__autoai_captured_urls.push(String(url));
+                return null;
+            };
+            window.__autoai_click_guard = (e) => {
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (a && a.href) {
+                    window.__autoai_captured_urls.push(a.href);
+                    e.preventDefault();
+                }
+            };
+            window.addEventListener('click', window.__autoai_click_guard, false);
+        }"""
+    )
     context.on("page", _on_new_page)
     try:
         await human_delay(1.0, 2.0)
-        await apply_loc.click(timeout=6000)
-        # Brief pause so LinkedIn registers "In progress -> Clicked apply"
-        for _ in range(10):
-            if opened_tabs:
-                break
-            await page.wait_for_timeout(350)
+        # Background-tab modifier as a belt-and-suspenders safeguard if anything bypasses the guard.
+        await apply_loc.click(timeout=6000, modifiers=[bg_modifier])
+        await page.wait_for_timeout(1200)
 
-        if opened_tabs:
+        captured_urls = await page.evaluate(
+            """() => {
+                return Array.isArray(window.__autoai_captured_urls) ? window.__autoai_captured_urls : [];
+            }"""
+        )
+        if not resolved_url:
+            for raw in captured_urls:
+                unwrapped = _unwrap_external_url(raw)
+                if unwrapped:
+                    resolved_url = unwrapped
+                    break
+                if raw and "linkedin.com" not in raw.lower() and raw.startswith(("http://", "https://")):
+                    resolved_url = raw
+                    break
+
+        # If LinkedIn gave an opaque redirect URL, resolve its Location header silently via HTTP (no tab!)
+        if not resolved_url:
+            for raw in captured_urls:
+                if raw and "linkedin.com" in raw.lower() and ("/safety/go" in raw.lower() or "/redir/" in raw.lower()):
+                    try:
+                        resp = await context.request.get(raw, max_redirects=0, timeout=5000)
+                        loc = resp.headers.get("location", "")
+                        if loc:
+                            resolved_url = _unwrap_external_url(loc) or (loc if "linkedin.com" not in loc.lower() else "")
+                            if resolved_url:
+                                break
+                    except Exception:
+                        pass
+
+        # Fallback: inspect any tab that still somehow opened, without bringing it to front.
+        if opened_tabs and not resolved_url:
             tab = opened_tabs[0]
-            if not resolved_url:
-                try:
-                    await tab.wait_for_load_state("domcontentloaded", timeout=4500)
-                except Exception:
-                    pass
-                for _ in range(6):
-                    cur = (tab.url or "").strip()
-                    unwrapped = _unwrap_external_url(cur)
-                    if unwrapped:
-                        resolved_url = unwrapped
-                        break
-                    if cur and cur != "about:blank" and "linkedin.com" not in cur.lower():
-                        resolved_url = cur
-                        break
-                    await page.wait_for_timeout(450)
-            else:
-                await page.wait_for_timeout(800)
-        else:
-            await page.wait_for_timeout(1200)
+            try:
+                await tab.wait_for_load_state("domcontentloaded", timeout=4500)
+            except Exception:
+                pass
+            for _ in range(6):
+                cur = (tab.url or "").strip()
+                unwrapped = _unwrap_external_url(cur)
+                if unwrapped:
+                    resolved_url = unwrapped
+                    break
+                if cur and cur != "about:blank" and "linkedin.com" not in cur.lower():
+                    resolved_url = cur
+                    break
+                await page.wait_for_timeout(450)
     except Exception as e:
         print(f"⚠️ LinkedIn AutoAI: Could not click external Apply link: {e}")
     finally:
+        try:
+            await page.evaluate(
+                """() => {
+                    if (window.__autoai_click_guard) {
+                        window.removeEventListener('click', window.__autoai_click_guard, false);
+                        delete window.__autoai_click_guard;
+                    }
+                    if (window.__autoai_orig_open) {
+                        window.open = window.__autoai_orig_open;
+                        delete window.__autoai_orig_open;
+                    }
+                    delete window.__autoai_captured_urls;
+                }"""
+            )
+        except Exception:
+            pass
         try:
             context.remove_listener("page", _on_new_page)
         except Exception:
