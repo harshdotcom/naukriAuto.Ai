@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
 </head>
 <body>
   <header class="app-header">
@@ -107,6 +107,7 @@
         <button class="view-tab active" data-view="jobs">Applications<sup class="count" id="viewTabJobsCount">0</sup></button>
         <button class="view-tab" data-view="calendar">Calendar</button>
         <button class="view-tab" data-view="qa">Q&amp;A Log<sup class="count" id="viewTabQaCount">0</sup></button>
+        <button class="view-tab" data-view="outreach">Post Outreach<sup class="count" id="viewTabOutreachCount">0</sup></button>
         <button class="view-tab" data-view="email">Email Digest</button>
         <button class="view-tab" data-view="settings">Settings</button>
       </nav>
@@ -341,6 +342,34 @@
         </div>
       </section>
 
+      <!-- POST OUTREACH: EMAILS DRAFTED FROM LINKEDIN HIRING POSTS -->
+      <section id="outreachView" class="view-section hidden">
+        <div class="section-head-row">
+          <div class="section-intro-tight">
+            <h2>Post Outreach</h2>
+            <p class="muted">Emails drafted from LinkedIn hiring posts that match your resume. Check the draft, press <strong>Open in Gmail</strong>, attach your resume and send.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="outreachFindBtn">Find new posts</button>
+            <button class="btn btn-text-sm" id="outreachRefreshBtn">Refresh</button>
+          </div>
+        </div>
+
+        <div class="filter-strip">
+          <div class="status-filters" role="tablist" aria-label="Filter drafts" id="outreachFilters">
+            <button class="status-chip active" data-ostatus="draft">Drafts<sup class="count" id="outreachCountDraft">0</sup></button>
+            <button class="status-chip" data-ostatus="low_match">Low match<sup class="count" id="outreachCountLow">0</sup></button>
+            <button class="status-chip" data-ostatus="sent">Sent<sup class="count" id="outreachCountSent">0</sup></button>
+            <button class="status-chip" data-ostatus="dismissed">Dismissed<sup class="count" id="outreachCountDismissed">0</sup></button>
+            <button class="status-chip" data-ostatus="skipped">Not hiring<sup class="count" id="outreachCountSkipped">0</sup></button>
+          </div>
+        </div>
+
+        <div class="outreach-list" id="outreachList">
+          <p class="muted empty-line">Loading drafts…</p>
+        </div>
+      </section>
+
       <!-- EMAIL VIEW -->
       <section id="emailView" class="view-section hidden">
         <div class="email-layout">
@@ -543,8 +572,9 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/control.js?v=9"></script>
-  <script src="/static/settings.js?v=9"></script>
-  <script src="/static/app.js?v=9"></script>
+  <script src="/static/control.js?v=10"></script>
+  <script src="/static/settings.js?v=10"></script>
+  <script src="/static/outreach.js?v=10"></script>
+  <script src="/static/app.js?v=10"></script>
 </body>
 </html>

@@ -32,12 +32,16 @@ class BotSpec:
     supports_dry_run: bool
     supports_easy_only: bool = False
     max_cap: int = 200
+    browser_profile: str = ""  # bots sharing a browser profile (and its sign-in) can't run at the same time
 
 
 PLATFORMS: dict[str, BotSpec] = {
     "naukri": BotSpec("main.py", "Naukri", supports_dry_run=False, max_cap=500),
     "instahyre": BotSpec("instahyre_bot.py", "Instahyre", supports_dry_run=True),
-    "linkedin": BotSpec("linkedin_bot.py", "LinkedIn", supports_dry_run=True, supports_easy_only=True),
+    "linkedin": BotSpec("linkedin_bot.py", "LinkedIn", supports_dry_run=True, supports_easy_only=True,
+                        browser_profile="linkedin"),
+    "linkedin_posts": BotSpec("linkedin_posts_bot.py", "LinkedIn Hiring Posts", supports_dry_run=False,
+                              browser_profile="linkedin"),
     "yc": BotSpec("yc_bot.py", "YC Work at a Startup", supports_dry_run=True, max_cap=100),
 }
 
@@ -149,6 +153,19 @@ def start_bot_run(
         active = next((r for r in runs if r.get("platform") == plat and r.get("status") == "running"), None)
         if active:
             return {"ok": False, "error": f"A {spec.label} run is already active ({active['run_id']}).", "active_run": active}
+        if spec.browser_profile:
+            sharing = next(
+                (r for r in runs if r.get("status") == "running"
+                 and getattr(PLATFORMS.get(r.get("platform", "")), "browser_profile", "") == spec.browser_profile),
+                None,
+            )
+            if sharing:
+                other = PLATFORMS[sharing["platform"]].label
+                return {
+                    "ok": False,
+                    "error": f"The {other} bot is running and uses the same browser sign-in. Wait for it to finish or stop it.",
+                    "active_run": sharing,
+                }
 
         RUNS_DIR.mkdir(parents=True, exist_ok=True)
         run_id = f"{plat}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"

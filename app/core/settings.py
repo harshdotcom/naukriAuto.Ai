@@ -45,6 +45,7 @@ SECTIONS: dict[str, str] = {
     "instahyre": "Instahyre",
     "linkedin": "LinkedIn",
     "yc": "YC Work at a Startup",
+    "outreach": "LinkedIn hiring posts",
     "email": "Email digest",
     "server": "Dashboard & MCP",
 }
@@ -65,6 +66,12 @@ DEFAULT_CONNECTION_NOTE = (
     "Hi {name}, I applied for the {job_title} role at {company}. "
     "I would be glad to connect and follow updates from your hiring team."
 )
+
+DEFAULT_POST_KEYWORDS = "\n".join((
+    "hiring software engineer",
+    "hiring backend developer",
+    "looking for python developer",
+))
 
 SETTINGS: tuple[Setting, ...] = (
     # Browser
@@ -121,6 +128,22 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("YC_NOTE_TEMPLATE", "Note to founders (fallback)", "yc", "textarea", YC_DEFAULT_NOTE,
             help="Each application includes a short note. With a Groq key the AI writes it from your resume and the job; "
                  "otherwise this template is used. Placeholders: {founders}, {company}, {job_title}."),
+    # LinkedIn hiring posts → email drafts
+    Setting("LINKEDIN_POSTS_KEYWORDS", "Post searches", "outreach", "textarea", DEFAULT_POST_KEYWORDS,
+            help="One LinkedIn post search per line, e.g. \"hiring react developer\". Each line is searched in turn."),
+    Setting("LINKEDIN_POSTS_DATE", "Posted within", "outreach", "select", "past-week",
+            choices=(("past-24h", "Past 24 hours"), ("past-week", "Past week"), ("past-month", "Past month"))),
+    Setting("LINKEDIN_POSTS_MAX", "Max posts to draft per run", "outreach", "number", "25", minimum=1, maximum=200,
+            help="New posts sent to the AI per run. Posts already drafted are never redrafted."),
+    Setting("LINKEDIN_POSTS_MIN_MATCH", "Minimum resume match (0-100)", "outreach", "number", "50", minimum=0, maximum=100,
+            help="Posts scoring below this get no email draft; they're listed under \"Low match\" with the reason."),
+    Setting("LINKEDIN_POSTS_REQUIRE_EMAIL", "Only posts that include an email address", "outreach", "bool", "true",
+            help="Turn off to also draft emails for posts without one (you fill in the recipient)."),
+    Setting("OUTREACH_SIGNATURE", "Email signature", "outreach", "textarea", "",
+            help="Added to the end of every draft, e.g. \"Best regards,\" then your name, phone and LinkedIn. "
+                 "Leave blank and the AI signs with the name on your resume."),
+    Setting("GMAIL_ACCOUNT", "Gmail account to send from", "outreach", "email",
+            help="Optional. If you're signed in to several Google accounts, Gmail opens this one."),
     # Email
     Setting("SMTP_HOST", "SMTP host", "email", default="smtp.gmail.com"),
     Setting("SMTP_PORT", "SMTP port", "email", "number", "587", minimum=1, maximum=65535),

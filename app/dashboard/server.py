@@ -33,6 +33,7 @@ from app.database.applications_db import (
     update_job,
     upsert_job,
 )
+from app.database.outreach_db import delete_outreach, list_outreach, outreach_counts, update_outreach
 from app.services import bot_manager, profile
 from app.services.email_digest import build_digest_content, get_public_email_config, send_daily_digest
 from app.services.readiness import get_readiness, integration_flags
@@ -298,6 +299,38 @@ def _qa(req: Request):
 @route("POST", "/api/reports/import")
 def _import_reports(req: Request):
     return {"ok": True, "imported_records": import_legacy_reports(), "stats": get_stats()}
+
+
+# --------------------------------------------------------------------------
+# Post outreach: email drafts written from LinkedIn hiring posts
+# --------------------------------------------------------------------------
+
+@route("GET", "/api/outreach")
+def _outreach(req: Request):
+    try:
+        items = list_outreach(status=req.arg("status", "draft"))
+    except ValueError as e:
+        raise ApiError(str(e))
+    settings.reload()
+    return {"items": items, "counts": outreach_counts(), "gmail_account": settings.get_str("GMAIL_ACCOUNT")}
+
+
+@route("PATCH", r"/api/outreach/(\d+)")
+def _update_outreach(req: Request):
+    try:
+        item = update_outreach(int(req.params[0]), req.body)
+    except ValueError as e:
+        raise ApiError(str(e))
+    if not item:
+        raise ApiError("Draft not found", status=404)
+    return {"item": item, "counts": outreach_counts()}
+
+
+@route("DELETE", r"/api/outreach/(\d+)")
+def _delete_outreach(req: Request):
+    if not delete_outreach(int(req.params[0])):
+        raise ApiError("Draft not found", status=404)
+    return {"ok": True, "counts": outreach_counts()}
 
 
 # --------------------------------------------------------------------------

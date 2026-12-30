@@ -144,6 +144,16 @@ def _register_all(server: MCPServer) -> None:
         return _start_if_ready("yc", max_applications=max_applications, dry_run=bool(dry_run))
 
     @server.tool()
+    def start_linkedin_posts_drafts(max_posts: int = 10) -> dict[str, Any]:
+        """Launch the LinkedIn Hiring Posts bot in the background.
+
+        It searches LinkedIn posts for the searches in settings, and for each hiring post that includes an
+        email address it drafts an application email (recipient, subject, body) from the resume. Nothing is
+        sent: drafts wait in the dashboard's Post Outreach tab, where the user opens each one in Gmail.
+        """
+        return _start_if_ready("linkedin_posts", max_applications=max_posts, dry_run=False)
+
+    @server.tool()
     def get_bot_status(run_id: str | None = None, tail_lines: int = 30) -> dict[str, Any]:
         """Inspect active and recent bot runs, including live status and tail of logs."""
         return _get_bot_status(run_id=run_id, tail_lines=max(1, min(int(tail_lines), 200)))

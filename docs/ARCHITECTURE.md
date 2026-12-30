@@ -109,6 +109,7 @@ flowchart TB
 ├── instahyre_bot.py        # Instahyre bot process → app/platforms/instahyre/runner.py
 ├── linkedin_bot.py         # LinkedIn bot process  → app/platforms/linkedin/runner.py
 ├── yc_bot.py               # YC bot process        → app/platforms/yc/runner.py
+├── linkedin_posts_bot.py   # LinkedIn hiring posts → app/platforms/linkedin_posts/runner.py (email drafts)
 ├── mcp_server.py           # MCP server            → app/mcp/server.py
 ├── send_daily_email.py     # one-shot digest (cron-friendly)
 └── app/
@@ -124,7 +125,8 @@ flowchart TB
     │   ├── answer_cache.py #   remembered questionnaire answers (data/db.json)
     │   └── embeddings.py   #   lazy sentence-transformer
     ├── database/
-    │   └── applications_db.py  # jobs / qa_log / email_logs, stats, calendar, CSV
+    │   ├── applications_db.py  # jobs / qa_log / email_logs, stats, calendar, CSV
+    │   └── outreach_db.py      # outreach_emails: drafts written from LinkedIn hiring posts
     ├── services/           # used by both dashboard and MCP
     │   ├── bot_manager.py  #   subprocess lifecycle + logs
     │   ├── readiness.py    #   what each bot still needs
@@ -134,7 +136,8 @@ flowchart TB
     │   ├── naukri/         #   runner · login · job_page · select_jobs · apply · questionnaire · report
     │   ├── instahyre/      #   runner · login · scraper
     │   ├── linkedin/       #   runner · config · login · click_* · fill_form · connect_hiring_team · safety · …
-    │   └── yc/             #   runner · login · jobs (page data + filters) · note · apply
+    │   ├── yc/             #   runner · login · jobs (page data + filters) · note · apply
+    │   └── linkedin_posts/ #   runner · scraper (post search, emails) · writer (AI verdict + draft)
     ├── dashboard/
     │   ├── server.py       #   route table + JSON API + static files
     │   └── static/         #   index.html · app.js · control.js · settings.js · styles.css
