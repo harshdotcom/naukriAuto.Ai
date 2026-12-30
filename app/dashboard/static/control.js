@@ -14,6 +14,11 @@ const BOT_INFO = {
     blurb: "Easy Apply with AI-filled forms, and curates company-site jobs with hiring-team contacts.",
     liveWarning: "This submits real Easy Apply applications on LinkedIn.",
   },
+  linkedin_posts: {
+    blurb: "Searches LinkedIn posts where people say they're hiring, picks out the email to apply to, and drafts a subject and message from your resume. Nothing is sent: review drafts in Post Outreach and open them in Gmail.",
+    maxLabel: "Max posts to draft",
+    noConfirm: true,
+  },
   yc: {
     blurb: "Scans YC startups on Work at a Startup, keeps Bengaluru, Gurugram and India-friendly remote roles, and applies with a short AI-written note to the founders. Sign in once in the bot's window.",
     liveWarning: "This sends real applications (with a note to the founders) on Work at a Startup. Jobs with extra questions are saved for you to finish.",
@@ -27,6 +32,7 @@ const SETTINGS_SECTION_BY_HINT = {
   Instahyre: "instahyre",
   LinkedIn: "linkedin",
   "YC Work at a Startup": "yc",
+  "LinkedIn hiring posts": "outreach",
   Profile: "profile",
   "Email digest": "email",
 };
@@ -40,6 +46,7 @@ const control = {
     naukri: { max: "", dry_run: false, easy_only: false },
     instahyre: { max: "", dry_run: true, easy_only: false },
     linkedin: { max: "", dry_run: true, easy_only: false },
+    linkedin_posts: { max: "", dry_run: false, easy_only: false },
     yc: { max: "", dry_run: true, easy_only: false },
   },
   pollTimer: null,
@@ -114,7 +121,7 @@ function renderBotCards() {
   grid.innerHTML = keys
     .map((key) => {
       const spec = control.platforms[key];
-      const opts = control.options[key] || {};
+      const opts = control.options[key] || (control.options[key] = { max: "", dry_run: false, easy_only: false });
       const running = runForPlatform(key);
       const ready = control.readiness ? control.readiness[key]?.ready : true;
       const busy = control.busy.has(key);
@@ -148,7 +155,7 @@ function renderBotCards() {
           ${renderChecklist(key)}
           <div class="bot-options">
             <div class="form-group">
-              <label for="max-${escapeHtml(key)}">Max applications</label>
+              <label for="max-${escapeHtml(key)}">${escapeHtml(BOT_INFO[key]?.maxLabel || "Max applications")}</label>
               <input type="number" id="max-${escapeHtml(key)}" data-opt="max" min="1" max="${spec.max_cap}" placeholder="Default from settings" value="${escapeHtml(opts.max)}" ${running ? "disabled" : ""} />
             </div>
             ${dryRun}${easyOnly}
@@ -248,6 +255,7 @@ async function loadControl({ includeReadiness = true } = {}) {
   const finished = [...wasRunning].filter((id) => !runForPlatformId(id));
   if (finished.length && typeof loadStats === "function") {
     loadStats().catch(() => {});
+    if (typeof refreshOutreachCount === "function") refreshOutreachCount();
     showToast("A bot run finished. Applications updated.");
   }
 
@@ -280,7 +288,7 @@ async function startBot(platform) {
   const spec = control.platforms[platform];
   const opts = control.options[platform];
   const live = !(spec.supports_dry_run && opts.dry_run);
-  if (live && !window.confirm(`Start a live ${spec.label} run?\n\n${BOT_INFO[platform]?.liveWarning || ""}`)) return;
+  if (live && !BOT_INFO[platform]?.noConfirm && !window.confirm(`Start a live ${spec.label} run?\n\n${BOT_INFO[platform]?.liveWarning || ""}`)) return;
 
   control.busy.add(platform);
   renderBotCards();

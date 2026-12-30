@@ -68,6 +68,14 @@ def get_readiness() -> dict[str, Any]:
             _check("Groq API key", groq, required=False, hint="Needed to answer Easy Apply questions (not for dry runs)"),
             _check("Resume", resume, required=False, hint="Improves Easy Apply answers"),
         ]),
+        "linkedin_posts": _platform([
+            browser,
+            _check("Post searches", bool(settings.get_lines("LINKEDIN_POSTS_KEYWORDS")), hint="Settings → LinkedIn hiring posts"),
+            _check("Groq API key", groq, hint="Settings → AI engine"),
+            _check("Resume", resume, hint="Settings → Profile"),
+            _check("LinkedIn email & password", settings.is_set("LINKEDIN_EMAIL", "LINKEDIN_PASSWORD"),
+                   required=False, hint="Optional — you can sign in yourself in the bot's window"),
+        ]),
         "yc": _platform([
             browser,
             _check("Companies search URLs", bool(yc_urls) and all(u.startswith("https://www.workatastartup.com/companies") for u in yc_urls),

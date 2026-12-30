@@ -4,7 +4,7 @@
     .venv/bin/python scripts/migrate_to_neon.py --verify   # verify only, writes nothing
 
 What moves:
-  data/applications.db   jobs, qa_log, email_logs     -> same tables, same ids, same values
+  data/applications.db   jobs, qa_log, email_logs, outreach_emails -> same tables, same ids, same values
   data/db.json           remembered questionnaire answers -> answer_cache
   naukri_autoai_memory.db  LangChain LLM response cache    -> full_md5_llm_cache
 
@@ -38,8 +38,13 @@ TABLES: dict[str, list[str]] = {
     ],
     "qa_log": ["id", "question", "options", "answer", "recorded_at"],
     "email_logs": ["id", "recipient", "subject", "applied_count", "external_count", "status", "error", "sent_at"],
+    "outreach_emails": [
+        "id", "post_key", "post_url", "author_name", "author_headline", "author_url", "post_text", "search_query",
+        "company", "role", "to_email", "other_emails", "subject", "body", "fit_score", "fit_reason", "status",
+        "created_at", "updated_at",
+    ],
 }
-INTEGER_COLUMNS = {"id", "applied_count", "external_count"}
+INTEGER_COLUMNS = {"id", "applied_count", "external_count", "fit_score"}
 
 
 def _sqlite_ro(path: Path) -> sqlite3.Connection:

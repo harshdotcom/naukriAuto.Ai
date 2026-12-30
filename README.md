@@ -70,6 +70,7 @@ flowchart LR
 | **Instahyre** | Opens each opportunity, captures the recruiter, their LinkedIn and the full JD, then applies | Email + password, or sign in yourself | ✅ |
 | **LinkedIn** | Easy Apply with AI-filled forms; saves company-site jobs with hiring-team contacts | Email + password; the session is remembered | ✅ |
 | **YC Work at a Startup** | Scans YC startups, keeps **Bengaluru, Gurugram and India-friendly Remote** roles, and applies with a short AI-written note to the founders | Magic link: you sign in once in the bot's window | ✅ |
+| **LinkedIn hiring posts** | Finds posts where people say they're hiring, picks out the email to apply to, and drafts a subject and message from your resume. **Never sends**: you open each draft in Gmail with one click | Same LinkedIn sign-in | n/a |
 
 <sub>* A **dry run** saves matching jobs to your ledger **without applying**, so you can review them first.</sub>
 
@@ -192,6 +193,20 @@ Then go to **[http://127.0.0.1:8787](http://127.0.0.1:8787)**.
 </details>
 
 <details>
+<summary><b>LinkedIn hiring posts</b>: email drafts you send from Gmail with one click</summary>
+
+Many openings are only announced in LinkedIn posts ("We're hiring! Send your CV to jobs@…"). This bot finds them and writes the email for you.
+
+1. **Search:** for each line in **Settings → LinkedIn hiring posts** (e.g. `hiring react developer`), opens LinkedIn's post search for recent posts and scrolls through them, expanding each "…more".
+2. **Find the recipient:** pulls every email address out of the post, including written-out ones like `jobs [at] acme [dot] com`. By default posts without an email are skipped.
+3. **Draft:** the AI reads the post with your resume, decides whether it's really a job opening, scores your match (0–100), and writes a subject and message. It follows any subject format the post asks for and only uses facts from your resume. The recipient is always an address that is actually in the post.
+4. **Review & send:** drafts appear in the dashboard's **Post Outreach** tab. Edit anything, press **Open in Gmail** (a pre-filled compose window opens), attach your resume, and send. Then press **Mark sent**.
+
+Posts that score under `LINKEDIN_POSTS_MIN_MATCH` get **no draft**: they're listed under **Low match** with the reason; posts that aren't job openings go to **Not hiring**. Each post is drafted once, so later runs only show new posts. Set `OUTREACH_SIGNATURE` for your sign-off and `GMAIL_ACCOUNT` if you're signed in to several Google accounts. This bot shares the LinkedIn bot's sign-in, so the two can't run at the same time.
+
+</details>
+
+<details>
 <summary><b>YC Work at a Startup</b>: Bengaluru, Gurugram and India-friendly Remote roles at YC startups</summary>
 
 - **Links:** browse hiring startups at [workatastartup.com/companies](https://www.workatastartup.com/companies) or the full directory at [ycombinator.com/companies](https://www.ycombinator.com/companies).
@@ -274,6 +289,8 @@ You edit all settings in the dashboard (**Settings**); they're saved to `.env`. 
 | `YC_COMPANIES_URLS` | remote-only + all companies, newest first | Company searches to scan, one URL per line |
 | `YC_TITLE_KEYWORDS` / `YC_MAX_EXPERIENCE_YEARS` | engineer, developer, … / 3 | Title and experience filters |
 | `YC_MAX_APPS` / `YC_MAX_COMPANIES` | 20 / 150 | Applications and companies scanned per run |
+| `LINKEDIN_POSTS_KEYWORDS` / `LINKEDIN_POSTS_DATE` | hiring software engineer, … / past week | Post searches (one per line) and how recent posts must be |
+| `LINKEDIN_POSTS_MAX` / `LINKEDIN_POSTS_MIN_MATCH` | 25 / 50 | New posts drafted per run / match score needed to land in Drafts |
 | `SEND_DAILY_EMAIL` | off | Email the digest after every live run |
 
 <details>
@@ -284,6 +301,7 @@ python main.py          [--max 50]                           # Naukri
 python instahyre_bot.py [--dry-run] [--max 25]               # Instahyre
 python linkedin_bot.py  [--dry-run] [--easy-only] [--max 50] # LinkedIn
 python yc_bot.py        [--dry-run] [--max 20]               # YC Work at a Startup
+python linkedin_posts_bot.py [--max 25]                      # LinkedIn hiring posts → email drafts
 python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com] [--no-csv]
 ```
 
@@ -299,6 +317,7 @@ python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com
 ├── instahyre_bot.py      Instahyre bot
 ├── linkedin_bot.py       LinkedIn bot
 ├── yc_bot.py             YC Work at a Startup bot
+├── linkedin_posts_bot.py LinkedIn hiring posts → email drafts
 ├── mcp_server.py         optional MCP server
 ├── send_daily_email.py   one-shot digest (cron-friendly)
 ├── extension/            AutoAI Bridge Chrome extension ("My Chrome" mode)
@@ -306,9 +325,9 @@ python send_daily_email.py [--dry-run] [--date YYYY-MM-DD] [--to you@example.com
 └── app/
     ├── core/             paths, typed settings (.env), browser launcher
     ├── ai/               Groq client, answer generation, answer cache
-    ├── database/         applications.db: jobs, Q&A, email logs
+    ├── database/         applications.db: jobs, Q&A, email logs, outreach drafts
     ├── services/         bot manager, readiness checks, profile, email digest
-    ├── platforms/        naukri/ · instahyre/ · linkedin/ · yc/
+    ├── platforms/        naukri/ · instahyre/ · linkedin/ · linkedin_posts/ · yc/
     ├── dashboard/        HTTP API + web UI
     └── mcp/              MCP tools over the same services
 ```

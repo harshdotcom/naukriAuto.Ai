@@ -10,6 +10,7 @@ const SECTION_NOTES = {
   instahyre: "Optional — leave the credentials blank and sign in yourself in the bot's browser window.",
   linkedin: "Your LinkedIn sign-in is kept in the bot's browser profile (or your own Chrome in extension mode), so you normally sign in only once.",
   yc: "No password needed: on the first run the bot opens YC's sign-in page in its browser window. Enter your email, then open the sign-in link YC emails you in that same window (paste it into its address bar). The session is kept for next time.",
+  outreach: "Used by the LinkedIn Hiring Posts bot (Control Center). It signs in with your LinkedIn settings, searches recent posts for each line below, and drafts an email from your resume for every hiring post. Drafts wait in the Post Outreach tab; nothing is sent until you press Send in Gmail.",
   email: "For Gmail, use an App Password (Google Account → Security → App passwords), not your normal password.",
   server: "Used by the MCP server and for links inside digest emails.",
 };
@@ -54,6 +55,7 @@ function sectionReadiness(key) {
     case "instahyre": return true;
     case "linkedin": return r.linkedin?.checks.filter((c) => c.required && c.label !== r.browser?.checks[0]?.label).every((c) => c.ok);
     case "yc": return r.yc?.checks.filter((c) => c.required && c.label !== r.browser?.checks[0]?.label).every((c) => c.ok);
+    case "outreach": return r.linkedin_posts?.checks.find((c) => c.label === "Post searches")?.ok;
     case "email": return r.email?.ready;
     default: return null;
   }

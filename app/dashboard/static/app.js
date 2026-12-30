@@ -611,12 +611,13 @@ const VIEW_SECTIONS = {
   jobs: "jobsView",
   calendar: "calendarView",
   qa: "qaView",
+  outreach: "outreachView",
   email: "emailView",
   settings: "settingsView",
 };
 
 // Views that don't depend on the platform (source) filter.
-const PLATFORM_AGNOSTIC_VIEWS = new Set(["control", "settings", "qa"]);
+const PLATFORM_AGNOSTIC_VIEWS = new Set(["control", "settings", "qa", "outreach"]);
 
 function loadView(view) {
   const loaders = {
@@ -624,6 +625,7 @@ function loadView(view) {
     jobs: loadJobs,
     calendar: loadCalendar,
     qa: loadQa,
+    outreach: loadOutreach,
     email: loadEmailPanel,
     settings: loadSettings,
   };
@@ -1227,12 +1229,14 @@ function bindEvents() {
   bindEvents();
   bindControlEvents();
   bindSettingsEvents();
+  bindOutreachEvents();
   window.addEventListener("hashchange", () => {
     const view = location.hash.slice(1);
     if (VIEW_SECTIONS[view] && view !== state.view) setActiveView(view);
   });
   setActiveView(VIEW_SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : "jobs");
   Promise.all([loadIntegrations(), loadStats()]).catch((err) => showToast(`Failed to load dashboard: ${err.message}`));
+  refreshOutreachCount();
   // Keeps the header "bot running" indicator current on every view.
   if (state.view !== "control") loadControl({ includeReadiness: false }).catch(() => scheduleRunPolling());
 })();
