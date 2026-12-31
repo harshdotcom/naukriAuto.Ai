@@ -113,3 +113,30 @@ def delete_outreach(item_id: int) -> bool:
     with db.connect() as conn:
         cur = conn.execute("DELETE FROM outreach_emails WHERE id = ? RETURNING id", (item_id,))
         return cur.fetchone() is not None
+
+
+MAX_BULK_DELETE = 1000
+BULK_DELETABLE_STATUSES = ("dismissed",)  # "delete all" is never allowed on drafts or sent mail
+
+
+def delete_outreach_many(ids: list[int]) -> int:
+    """Delete the given rows. Returns how many were deleted."""
+    init_db()
+    ids = list(dict.fromkeys(int(i) for i in ids))[:MAX_BULK_DELETE]
+    if not ids:
+        return 0
+    with db.connect() as conn:
+        rows = conn.execute(
+            f"DELETE FROM outreach_emails WHERE id IN ({', '.join('?' for _ in ids)}) RETURNING id", ids
+        ).fetchall()
+        return len(rows)
+
+
+def delete_outreach_by_status(status: str) -> int:
+    """Delete every row with this status (only statuses in ``BULK_DELETABLE_STATUSES``)."""
+    if status not in BULK_DELETABLE_STATUSES:
+        raise ValueError(f"Delete all is only allowed for: {', '.join(BULK_DELETABLE_STATUSES)}.")
+    init_db()
+    with db.connect() as conn:
+        rows = conn.execute("DELETE FROM outreach_emails WHERE status = ? RETURNING id", (status,)).fetchall()
+        return len(rows)

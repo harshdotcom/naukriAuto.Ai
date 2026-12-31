@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=10" />
+  <link rel="stylesheet" href="/static/styles.css?v=11" />
 </head>
 <body>
   <header class="app-header">
@@ -347,7 +347,7 @@
         <div class="section-head-row">
           <div class="section-intro-tight">
             <h2>Post Outreach</h2>
-            <p class="muted">Emails drafted from LinkedIn hiring posts that match your resume. Check the draft, press <strong>Open in Gmail</strong>, attach your resume and send.</p>
+            <p class="muted">Emails drafted from LinkedIn hiring posts that match your resume. Press <strong>Gmail</strong> to open a draft, attach your resume and send. <strong>Details</strong> shows the post and lets you edit the email.</p>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary btn-sm" id="outreachFindBtn">Find new posts</button>
@@ -362,6 +362,17 @@
             <button class="status-chip" data-ostatus="sent">Sent<sup class="count" id="outreachCountSent">0</sup></button>
             <button class="status-chip" data-ostatus="dismissed">Dismissed<sup class="count" id="outreachCountDismissed">0</sup></button>
             <button class="status-chip" data-ostatus="skipped">Not hiring<sup class="count" id="outreachCountSkipped">0</sup></button>
+          </div>
+        </div>
+
+        <div class="outreach-bulk hidden" id="outreachBulkBar">
+          <label class="checkbox-row checkbox-compact">
+            <input type="checkbox" id="outreachSelectAll" />
+            <span id="outreachSelectedLabel">Select all</span>
+          </label>
+          <div class="outreach-bulk-actions">
+            <button type="button" class="btn btn-secondary btn-xs" id="outreachDeleteSelectedBtn" disabled>Delete selected</button>
+            <button type="button" class="btn btn-danger btn-xs" id="outreachDeleteAllBtn">Delete all</button>
           </div>
         </div>
 
@@ -572,9 +583,9 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/control.js?v=10"></script>
-  <script src="/static/settings.js?v=10"></script>
-  <script src="/static/outreach.js?v=10"></script>
-  <script src="/static/app.js?v=10"></script>
+  <script src="/static/control.js?v=11"></script>
+  <script src="/static/settings.js?v=11"></script>
+  <script src="/static/outreach.js?v=11"></script>
+  <script src="/static/app.js?v=11"></script>
 </body>
 </html>

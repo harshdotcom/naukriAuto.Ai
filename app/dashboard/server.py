@@ -33,7 +33,15 @@ from app.database.applications_db import (
     update_job,
     upsert_job,
 )
-from app.database.outreach_db import delete_outreach, list_outreach, outreach_counts, update_outreach
+from app.database.outreach_db import (
+    MAX_BULK_DELETE,
+    delete_outreach,
+    delete_outreach_by_status,
+    delete_outreach_many,
+    list_outreach,
+    outreach_counts,
+    update_outreach,
+)
 from app.services import bot_manager, profile
 from app.services.email_digest import build_digest_content, get_public_email_config, send_daily_digest
 from app.services.readiness import get_readiness, integration_flags
@@ -324,6 +332,24 @@ def _update_outreach(req: Request):
     if not item:
         raise ApiError("Draft not found", status=404)
     return {"item": item, "counts": outreach_counts()}
+
+
+@route("POST", "/api/outreach/delete")
+def _bulk_delete_outreach(req: Request):
+    """Body: {"ids": [1, 2, ...]} to delete those rows, or {"status": "dismissed"} to delete all dismissed."""
+    status, ids = req.body.get("status"), req.body.get("ids")
+    if status is not None:
+        try:
+            deleted = delete_outreach_by_status(str(status))
+        except ValueError as e:
+            raise ApiError(str(e))
+    elif isinstance(ids, list) and ids and all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+        if len(ids) > MAX_BULK_DELETE:
+            raise ApiError(f"At most {MAX_BULK_DELETE} items at a time.")
+        deleted = delete_outreach_many(ids)
+    else:
+        raise ApiError("Send 'ids' (a non-empty list of numbers) or 'status'.")
+    return {"ok": True, "deleted": deleted, "counts": outreach_counts()}
 
 
 @route("DELETE", r"/api/outreach/(\d+)")

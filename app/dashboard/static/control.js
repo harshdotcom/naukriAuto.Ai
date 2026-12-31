@@ -15,7 +15,7 @@ const BOT_INFO = {
     liveWarning: "This submits real Easy Apply applications on LinkedIn.",
   },
   linkedin_posts: {
-    blurb: "Searches LinkedIn posts where people say they're hiring, picks out the email to apply to, and drafts a subject and message from your resume. Nothing is sent: review drafts in Post Outreach and open them in Gmail.",
+    blurb: "Finds LinkedIn hiring posts and drafts an email from your resume. Nothing is sent: open drafts in Gmail from Post Outreach.",
     maxLabel: "Max posts to draft",
     noConfirm: true,
   },
